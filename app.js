@@ -32,7 +32,7 @@ function normalizeEvent(ev={}){const oldAcompte=num(ev.acompte);const migrated={
 migrated.date_acompte_recu=ev.date_acompte_recu||((num(migrated.acompte_recu)>0&&num(migrated.solde_recu)===0)?migrated.date_reglement:'');
 migrated.date_solde_recu=ev.date_solde_recu||((num(migrated.solde_recu)>0)?migrated.date_reglement:'');
 if(!migrated.date_acompte_recu&&num(migrated.acompte_recu)>0&&migrated.date_reglement)migrated.date_acompte_recu=migrated.date_reglement;
-migrated.facture_envoyee=!!ev.facture_envoyee;migrated.jourj_material_done=Array.isArray(ev.jourj_material_done)?ev.jourj_material_done:[];migrated.jourj_preparation_done=Array.isArray(ev.jourj_preparation_done)?ev.jourj_preparation_done:[];migrated.record_type=ev.record_type||'booking';migrated.unavailability_reason=ev.unavailability_reason||'';migrated.unavailability_notes=ev.unavailability_notes||'';Object.assign(migrated,calcFinance(migrated));return migrated;}
+migrated.facture_envoyee=!!ev.facture_envoyee;migrated.jourj_material_done=Array.isArray(ev.jourj_material_done)?ev.jourj_material_done:[];migrated.jourj_preparation_done=Array.isArray(ev.jourj_preparation_done)?ev.jourj_preparation_done:[];migrated.record_type=ev.record_type||'booking';migrated.unavailability_reason=ev.unavailability_reason||'';migrated.unavailability_notes=ev.unavailability_notes||'';migrated.google_event_id=ev.google_event_id||'';migrated.google_sync_status=ev.google_sync_status||'';migrated.google_last_sync=ev.google_last_sync||'';migrated.google_sync_error=ev.google_sync_error||'';Object.assign(migrated,calcFinance(migrated));return migrated;}
 async function getAllEvents(){return (await getAllRaw()).map(normalizeEvent)}
 async function getEvent(id){const ev=await getRaw(id);return ev?normalizeEvent(ev):null}
 
@@ -152,8 +152,8 @@ $('eventForm').addEventListener('submit',async e=>{e.preventDefault();const acom
 solde_recu:soldeRecu,date_solde_recu:$('date_solde_recu').value,
 mode_reglement:$('mode_reglement').value,
 date_reglement:$('date_solde_recu').value||$('date_acompte_recu').value||$('date_reglement').value,
-facture_envoyee:$('facture_envoyee').checked,jourj_material_done:[],jourj_preparation_done:[],updated_at:new Date().toISOString()};const previous=$('eventId').value?await getEvent(id):null;if(previous){ev.jourj_material_done=previous.jourj_material_done||[];ev.jourj_preparation_done=previous.jourj_preparation_done||[];}Object.assign(ev,calcFinance(ev));await saveEvent(ev);showToast('Prestation enregistrée');resetForm();await showDetail(id);});
-$('deleteEvent').addEventListener('click',async()=>{const id=$('eventId').value;if(!id)return;if(confirm('Supprimer définitivement cette prestation ?')){await removeEvent(id);resetForm();showToast('Prestation supprimée');nav('planning')}});
+facture_envoyee:$('facture_envoyee').checked,jourj_material_done:[],jourj_preparation_done:[],updated_at:new Date().toISOString()};const previous=$('eventId').value?await getEvent(id):null;if(previous){ev.jourj_material_done=previous.jourj_material_done||[];ev.jourj_preparation_done=previous.jourj_preparation_done||[];}Object.assign(ev,calcFinance(ev));const prepared=window.DJGoogleSync?DJGoogleSync.prepareForLocalSave(ev,previous):ev;await saveEvent(prepared);const synced=await syncSavedRecordIfPossible(prepared);showToast(window.DJGoogleSync?.isConnected()&&synced.google_sync_status==='synced'?'Prestation enregistrée · Google synchronisé':'Prestation enregistrée');resetForm();await showDetail(id);});
+$('deleteEvent').addEventListener('click',async()=>{const id=$('eventId').value;if(!id)return;if(confirm('Supprimer définitivement cette prestation ?')){const ev=await getEvent(id);await queueRemoteDeleteForLocalRemoval(ev);await removeEvent(id);resetForm();showToast(ev?.google_event_id?'Prestation supprimée · suppression Google programmée':'Prestation supprimée');nav('planning')}});
 
 function eventCard(ev){const d=dateFromISO(ev.date),day=new Intl.DateTimeFormat('fr-FR',{day:'2-digit'}).format(d),mon=new Intl.DateTimeFormat('fr-FR',{month:'short'}).format(d);return`<button class="event-card" data-open="${ev.id}"><div class="event-date"><strong>${day}</strong>${mon}</div><div><div class="event-title">${escapeHTML(ev.lieu)}</div><div class="event-meta">${escapeHTML(ev.heure_debut||'—')} → ${escapeHTML(ev.heure_fin||'—')} · ${escapeHTML((ev.ambiances||[]).slice(0,2).join(' · ')||'Sans ambiance')}</div></div><i class="status ${ev.statut}"></i></button>`}
 document.addEventListener('click',e=>{const open=e.target.closest('[data-open]');if(open)showDetail(open.dataset.open)});
@@ -242,17 +242,22 @@ $('saveUnavailability').addEventListener('click',async()=>{
     unavailability_notes:$('unavailabilityNotes').value.trim(),
     updated_at:new Date().toISOString()
   };
-  await saveEvent(ev);
+  const previous=$('unavailabilityId').value?await getEvent(id):null;
+  const prepared=window.DJGoogleSync?DJGoogleSync.prepareForLocalSave(ev,previous):ev;
+  await saveEvent(prepared);
+  const synced=await syncSavedRecordIfPossible(prepared);
   closeModal('unavailabilityModal');
-  showToast('Journée verrouillée');
+  showToast(window.DJGoogleSync?.isConnected()&&synced.google_sync_status==='synced'?'Journée verrouillée · Google synchronisé':'Journée verrouillée');
   renderCalendar();
 });
 $('removeUnavailability').addEventListener('click',async()=>{
   const id=$('unavailabilityId').value;if(!id)return;
   if(confirm('Déverrouiller cette journée ?')){
+    const ev=await getEvent(id);
+    await queueRemoteDeleteForLocalRemoval(ev);
     await removeEvent(id);
     closeModal('unavailabilityModal');
-    showToast('Journée déverrouillée');
+    showToast(ev?.google_event_id?'Journée déverrouillée · suppression Google programmée':'Journée déverrouillée');
     renderCalendar();
   }
 });
@@ -355,11 +360,105 @@ window.addEventListener('resize',()=>{
   if($('view-finance')?.classList.contains('active')) renderFinance();
 });
 
-async function renderMore(){applySettings();const all=(await getAllEvents()).sort((a,b)=>b.date.localeCompare(a.date)),past=all.filter(e=>isBooking(e)&&(e.date<isoToday()||e.statut==='realisee'));$('archiveList').innerHTML=past.map(eventCard).join('')||'<p class="muted">Aucune prestation archivée.</p>';}
+
+async function refreshGoogleSyncUI(){
+  if(!$('googleSyncBadge'))return;
+  const all=await getAllEvents();
+  const sync=window.DJGoogleSync;
+  if(!sync){
+    $('googleSyncBadge').textContent='Indisponible';
+    $('googleSyncBadge').className='sync-badge error';
+    $('googleSyncInfo').textContent='Module Google non chargé.';
+    return;
+  }
+  const pending=sync.pendingCount(all);
+  const connected=sync.isConnected();
+  const was=sync.wasAuthorized();
+  $('googleConnectBtn').textContent=connected?'Google connecté':(was?'Reconnecter Google':'Connecter Google');
+  $('googleSyncNowBtn').disabled=!connected;
+  if(connected){
+    $('googleSyncBadge').textContent=pending?`${pending} en attente`:'Synchronisé';
+    $('googleSyncBadge').className='sync-badge '+(pending?'pending':'connected');
+    $('googleSyncInfo').textContent=pending
+      ?`${pending} élément(s) attendent une synchronisation Google.`
+      :'Connexion active. Les nouvelles modifications seront envoyées automatiquement.';
+  }else{
+    $('googleSyncBadge').textContent=was?'À reconnecter':'Non connecté';
+    $('googleSyncBadge').className='sync-badge '+(pending?'pending':'');
+    $('googleSyncInfo').textContent=pending
+      ?`${pending} élément(s) attendent Google. Reconnecte le compte pour les envoyer.`
+      :'Aucune connexion Google active. La première connexion déclenchera la synchronisation des prestations futures.';
+  }
+}
+
+async function syncSavedRecordIfPossible(ev){
+  const sync=window.DJGoogleSync;
+  if(!sync || !sync.isConnected())return ev;
+  try{
+    return await sync.syncRecord(ev,saveEvent);
+  }catch(err){
+    if(err.code==='AUTH_REQUIRED')showToast('Enregistré · Google à reconnecter');
+    else showToast('Enregistré · synchro Google en attente');
+    return ev;
+  }
+}
+
+async function queueRemoteDeleteForLocalRemoval(ev){
+  const sync=window.DJGoogleSync;
+  if(!sync || !ev?.google_event_id)return;
+  sync.queueDelete(ev.google_event_id);
+  if(sync.isConnected()){
+    try{await sync.flushDeleteQueue()}catch{}
+  }
+}
+
+async function renderMore(){applySettings();await refreshGoogleSyncUI();const all=(await getAllEvents()).sort((a,b)=>b.date.localeCompare(a.date)),past=all.filter(e=>isBooking(e)&&(e.date<isoToday()||e.statut==='realisee'));$('archiveList').innerHTML=past.map(eventCard).join('')||'<p class="muted">Aucune prestation archivée.</p>';}
 $('saveSettingsBtn').addEventListener('click',()=>{const name=$('djNameInput').value.trim()||'DJ';saveSettings({djName:name});showToast('Nom enregistré')});
 
+$('googleConnectBtn').addEventListener('click',async()=>{
+  const sync=window.DJGoogleSync;
+  if(!sync){alert('Le module Google Calendar n’est pas disponible. Recharge l’application.');return;}
+  $('googleConnectBtn').disabled=true;
+  try{
+    await sync.connect();
+    showToast('Google Calendar connecté');
+    const result=await sync.syncAll(await getAllEvents(),saveEvent);
+    const pieces=[];
+    if(result.synced)pieces.push(`${result.synced} synchronisé(s)`);
+    if(result.deleted)pieces.push(`${result.deleted} suppression(s)`);
+    if(result.needsData)pieces.push(`${result.needsData} à compléter`);
+    if(result.errors)pieces.push(`${result.errors} erreur(s)`);
+    if(pieces.length)showToast(pieces.join(' · '));
+  }catch(err){
+    alert(err.message||'Connexion Google impossible.');
+  }finally{
+    $('googleConnectBtn').disabled=false;
+    await refreshGoogleSyncUI();
+  }
+});
+
+$('googleSyncNowBtn').addEventListener('click',async()=>{
+  const sync=window.DJGoogleSync;
+  if(!sync?.isConnected()){alert('Reconnecte Google Calendar avant de synchroniser.');return;}
+  $('googleSyncNowBtn').disabled=true;
+  try{
+    const result=await sync.syncAll(await getAllEvents(),saveEvent);
+    const pieces=[];
+    if(result.synced)pieces.push(`${result.synced} synchronisé(s)`);
+    if(result.deleted)pieces.push(`${result.deleted} suppression(s)`);
+    if(result.needsData)pieces.push(`${result.needsData} à compléter`);
+    if(result.errors)pieces.push(`${result.errors} erreur(s)`);
+    showToast(pieces.join(' · ')||'Google Calendar est à jour');
+  }catch(err){
+    alert(err.message||'Synchronisation Google impossible.');
+  }finally{
+    await refreshGoogleSyncUI();
+  }
+});
+
+
 function downloadBlob(content,type,name){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('backupBtn').addEventListener('click',async()=>{const events=await getAllEvents(),payload={app:'DJ Planner',version:'1.3',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
+$('backupBtn').addEventListener('click',async()=>{const events=await getAllEvents(),payload={app:'DJ Planner',version:'1.4',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
 $('restoreInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.events))throw new Error('Format incorrect');if(!confirm(`Restaurer ${data.events.length} prestation(s) ? Les éléments ayant le même identifiant seront remplacés.`))return;for(const ev of data.events)await saveEvent(normalizeEvent(ev));if(data.settings?.djName)saveSettings(data.settings);if(data.finance_settings)saveFinanceSettings(data.finance_settings);showToast('Sauvegarde restaurée');renderMore()}catch(err){alert('Ce fichier ne semble pas être une sauvegarde DJ Planner valide.')}e.target.value=''});
 $('csvBtn').addEventListener('click',async()=>{const all=(await getAllEvents()).filter(isBooking),cols=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','duree','public','nombre_personnes','ambiances','styles','preconisations','styles_a_eviter','materiel_pack','materiel_sur_place','materiel_a_apporter','preparation','statut','cachet','frais_deplacement','total','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','reste','paiement','mode_reglement','date_reglement','facture_envoyee','notes'],esc=v=>`"${String(Array.isArray(v)?v.join(' | '):(v??'')).replace(/"/g,'""')}"`,csv='\ufeff'+[cols.join(';'),...all.map(ev=>cols.map(c=>esc(ev[c])).join(';'))].join('\n');downloadBlob(csv,'text/csv;charset=utf-8',`DJPlanner_Export_${isoToday()}.csv`)});
 
@@ -370,7 +469,7 @@ function downloadICS(ev){const startTime=ev.heure_arrivee||ev.heure_debut||'00:0
 
 if('serviceWorker'in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=1.3.4',{updateViaCache:'none'})
+    navigator.serviceWorker.register('./sw.js?v=1.4.0',{updateViaCache:'none'})
       .then(reg=>reg.update().catch(()=>{}))
       .catch(()=>{});
   });

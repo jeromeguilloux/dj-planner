@@ -147,3 +147,48 @@ fieldset{border:1px solid var(--line);border-radius:18px;padding:15px;margin:0 0
   content:'';position:absolute;width:5px;height:5px;border-radius:50%;
   background:#9fb8e8;left:6px;top:-3px
 }
+
+
+/* V1.4.0 — Google Calendar */
+.google-sync-card{
+  background:linear-gradient(150deg,#171a1f,#171b16);
+  border-color:#394837
+}
+.sync-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  margin-top:12px
+}
+.sync-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:28px;
+  padding:5px 9px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+  color:var(--muted);
+  background:#111317
+}
+.sync-badge.connected{
+  color:#8bd49f;
+  border-color:#335c40;
+  background:#122018
+}
+.sync-badge.pending{
+  color:#e1bc73;
+  border-color:#665536;
+  background:#211b12
+}
+.sync-badge.error{
+  color:#df8b8b;
+  border-color:#673737;
+  background:#241414
+}
+@media(max-width:440px){
+  .sync-actions{grid-template-columns:1fr}
+}

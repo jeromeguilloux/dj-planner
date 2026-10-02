@@ -1,27 +1,81 @@
-# DJ Planner V1.3.4 — Trésorerie fiabilisée
+# DJ Planner V1.4.0 — Synchronisation Google Calendar
 
-## Exemple de contrôle
-- Juin : 500 € net.
-- Juillet : 600 € encaissés, dont 250 € facturés. Charges 23 % sur 250 € = 57,50 €. Net = 542,50 €.
-- Août : 600 € net.
-- Cumul : 500 € fin juin, 1 042,50 € fin juillet, 1 642,50 € fin août.
+## Architecture
+DJ Planner reste la source principale.
 
-## Correctifs
-- plus aucun paiement sans date n'est automatiquement placé sur la date de prestation ;
-- tout montant encaissé oblige à saisir sa date d'encaissement ;
-- les anciens encaissements sans date apparaissent comme « Encaissements à dater » ;
-- graphique combiné : histogramme net mensuel + montant au-dessus de chaque barre + courbe du cumul net ;
-- statut de paiement clairement indiqué comme automatique ;
-- toute nouvelle prestation remet explicitement les montants encaissés à zéro.
+Flux :
+**DJ Planner → Google Calendar → Calendrier Apple**
 
-## Statut de paiement
-- 0 € reçu : À recevoir
-- réception partielle : Partiellement payé
-- reçu >= total prestation : Payé
+Agenda Google cible :
+`DJ Planner`
+
+Compte Google attendu :
+`edouardkinner.event@gmail.com`
+
+## Données synchronisées
+Pour les prestations en option ou confirmées :
+- date ;
+- heure d'arrivée / début ;
+- heure de fin ;
+- lieu et adresse ;
+- contact et téléphone ;
+- public ;
+- styles ;
+- préconisations ;
+- matériel à apporter ;
+- notes opérationnelles.
+
+Pour les journées verrouillées :
+- événement journée entière « INDISPONIBLE DJ » ;
+- motif et note.
+
+## Données jamais envoyées
+- cachet ;
+- frais de déplacement ;
+- acompte ;
+- solde ;
+- statut de paiement ;
+- facture ;
+- calcul de charges ;
+- données fiscales.
+
+## Règles
+- OPTION : crée/met à jour `OPTION DJ • Lieu`.
+- CONFIRMÉE : crée/met à jour `DJ • Lieu`.
+- ANNULÉE : supprime l'événement Google associé.
+- INDISPONIBLE : crée un événement journée entière.
+- DÉVERROUILLAGE : supprime l'indisponibilité de Google.
+- Les anciennes prestations passées non encore synchronisées ne sont pas envoyées automatiquement.
+- Les événements Google déjà liés conservent leur identifiant pour éviter les doublons.
+- Une propriété privée `djPlannerId` est aussi stockée dans Google Calendar pour retrouver un événement si nécessaire.
+
+## Connexion
+La PWA utilise Google Identity Services et le scope :
+`https://www.googleapis.com/auth/calendar.events.owned`
+
+Le Client ID OAuth peut être présent dans une application Web publique.
+**Aucun client secret n'est intégré dans DJ Planner.**
+
+Le jeton d'accès Google reste uniquement en mémoire de la session.
+À l'expiration ou après fermeture de la PWA, il faut utiliser « Reconnecter Google ».
+Les modifications réalisées hors connexion Google restent locales et passent en attente.
+
+## Premier test
+1. Mettre à jour GitHub Pages avec la V1.4.0.
+2. Sur iPhone, recharger une fois le site/PWA.
+3. Plus > Google Calendar > Connecter Google.
+4. Choisir `edouardkinner.event@gmail.com`.
+5. Accepter l'accès Calendar.
+6. La première connexion synchronise les options, prestations confirmées et indisponibilités futures.
+7. Vérifier l'agenda secondaire `DJ Planner`.
 
 ## Mise à jour GitHub
-1. Décompresse `DJ_Planner_V1_3_4.zip`.
-2. Add file > Upload files.
-3. Dépose tout le contenu.
-4. Message : `DJ Planner V1.3.4 - trésorerie et graphique`.
-5. Valide, attends GitHub Pages, puis recharge une fois dans Safari avant de relancer la PWA.
+1. Décompresse `DJ_Planner_V1_4_0.zip`.
+2. GitHub > `dj-planner`.
+3. `Add file` > `Upload files`.
+4. Dépose tout le contenu, y compris `google-sync.js`.
+5. Commit conseillé : `DJ Planner V1.4.0 - Google Calendar sync`.
+6. Attends GitHub Pages.
+7. Recharge Safari puis relance la PWA.
+
+Cache PWA : `dj-planner-v1-4-0`.

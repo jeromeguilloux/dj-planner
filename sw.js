@@ -1,10 +1,11 @@
-const CACHE='dj-planner-v1-3-4';
+const CACHE='dj-planner-v1-4-0';
 const ASSETS=[
   './',
   './index.html',
-  './styles.css?v=1.3.4',
-  './app.js?v=1.3.4',
-  './manifest.webmanifest?v=1.3.4',
+  './styles.css?v=1.4.0',
+  './app.js?v=1.4.0',
+  './google-sync.js?v=1.4.0',
+  './manifest.webmanifest?v=1.4.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
