@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DJ Planner">
   <title>DJ Planner</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=1.4.1">
+  <link rel="manifest" href="./manifest.webmanifest?v=1.4.2">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=1.4.1">
+  <link rel="stylesheet" href="./styles.css?v=1.4.2">
 </head>
 <body>
   <div id="app">
@@ -112,6 +112,9 @@
               <button type="button" class="secondary-btn preset" data-preset="afterwork">Afterwork chic</button>
               <button type="button" class="secondary-btn preset" data-preset="festif">Festif premium</button>
               <button type="button" class="secondary-btn preset" data-preset="open">Open format</button>
+              <button type="button" class="secondary-btn preset" data-preset="sportif">Évènement sportif</button>
+              <button type="button" class="secondary-btn preset" data-preset="corporate">Pro-Corporate</button>
+              <button type="button" class="secondary-btn preset" data-preset="festival">Festival</button>
             </div>
             <div class="field-label">Ambiance</div>
             <div class="chips" data-field="ambiances">
@@ -123,9 +126,6 @@
               <button type="button" class="chip" data-value="Club">Club</button>
               <button type="button" class="chip" data-value="Généraliste">Généraliste</button>
               <button type="button" class="chip" data-value="Premium">Premium</button>
-              <button type="button" class="chip" data-value="Évènement sportif">Évènement sportif</button>
-              <button type="button" class="chip" data-value="Pro-Corporate">Pro-Corporate</button>
-              <button type="button" class="chip" data-value="Festival">Festival</button>
             </div>
             <div class="field-label">Styles</div>
             <div class="chips" data-field="styles">
@@ -182,6 +182,8 @@
               <button type="button" class="chip" data-value="DJ Booth">DJ Booth</button>
               <button type="button" class="chip" data-value="Micro">Micro</button>
               <button type="button" class="chip" data-value="Pieds">Pieds</button>
+              <button type="button" class="chip" data-value="Pupitre DJ">Pupitre DJ</button>
+              <button type="button" class="chip" data-value="Barnum extérieur">Barnum extérieur</button>
             </div>
 
             <div class="field-row"><div class="field-label">3. À apporter</div><button type="button" id="clearPack" class="text-btn">Personnaliser</button></div>
@@ -401,7 +403,7 @@
         </div>
         <div class="settings-card">
           <h3>Version</h3>
-          <p><strong>DJ Planner V1.4.1</strong><br>Pack mobilier cumulable + nouveaux choix d’ambiance et de styles.</p>
+          <p><strong>DJ Planner V1.4.2</strong><br>Direction musicale corrigée + matériel fourni sur place enrichi.</p>
           <p class="muted">DJ Planner reste la source principale. Google Calendar reçoit une copie opérationnelle sans données financières.</p>
         </div>
       </section>
@@ -462,7 +464,7 @@
 
   <div id="toast" class="toast"></div>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="./google-sync.js?v=1.4.1"></script>
-  <script src="./app.js?v=1.4.1"></script>
+  <script src="./google-sync.js?v=1.4.2"></script>
+  <script src="./app.js?v=1.4.2"></script>
 </body>
 </html>
