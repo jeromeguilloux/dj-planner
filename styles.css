@@ -192,3 +192,38 @@ fieldset{border:1px solid var(--line);border-radius:18px;padding:15px;margin:0 0
 @media(max-width:440px){
   .sync-actions{grid-template-columns:1fr}
 }
+
+
+/* V1.4.1 — Pack mobilier cumulable */
+.furniture-title{
+  margin-top:16px;
+  display:flex;
+  align-items:baseline;
+  gap:6px
+}
+.furniture-pack-card{
+  margin-top:8px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:#111317
+}
+.furniture-pack-head{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  margin-bottom:11px
+}
+.furniture-pack-head strong{
+  font-size:15px
+}
+.furniture-pack-head small{
+  color:var(--muted);
+  font-size:11px
+}
+.furniture-options{
+  margin-top:0
+}
+.furniture-help{
+  margin-top:10px
+}

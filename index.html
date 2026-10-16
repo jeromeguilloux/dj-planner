@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DJ Planner">
   <title>DJ Planner</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=1.4.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=1.4.1">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=1.4.0">
+  <link rel="stylesheet" href="./styles.css?v=1.4.1">
 </head>
 <body>
   <div id="app">
@@ -123,6 +123,9 @@
               <button type="button" class="chip" data-value="Club">Club</button>
               <button type="button" class="chip" data-value="Généraliste">Généraliste</button>
               <button type="button" class="chip" data-value="Premium">Premium</button>
+              <button type="button" class="chip" data-value="Évènement sportif">Évènement sportif</button>
+              <button type="button" class="chip" data-value="Pro-Corporate">Pro-Corporate</button>
+              <button type="button" class="chip" data-value="Festival">Festival</button>
             </div>
             <div class="field-label">Styles</div>
             <div class="chips" data-field="styles">
@@ -138,6 +141,8 @@
               <button type="button" class="chip" data-value="2010's">2010's</button>
               <button type="button" class="chip" data-value="Hits actuels">Hits actuels</button>
               <button type="button" class="chip" data-value="House">House</button>
+              <button type="button" class="chip" data-value="Electro/House">Electro/House</button>
+              <button type="button" class="chip" data-value="Rock">Rock</button>
             </div>
             <label>Préconisations musicales <textarea id="preconisations" rows="3" placeholder="Ex. lounge jusqu'à 22h30, puis montée progressive..."></textarea></label>
             <label>Styles / titres à éviter <textarea id="styles_a_eviter" rows="2" placeholder="Ex. pas de rap français..."></textarea></label>
@@ -152,6 +157,22 @@
               <button type="button" class="pack-btn" data-pack="complet"><strong>Pack complet</strong><small>DJ + son + lumière</small></button>
             </div>
             <div id="packHelp" class="computed">Choisis un pack pour calculer automatiquement ce qu'il faut apporter.</div>
+
+            <div class="field-label furniture-title">
+              Pack mobilier <span class="muted tiny">· cumulable</span>
+            </div>
+            <div class="furniture-pack-card">
+              <div class="furniture-pack-head">
+                <strong>Mobilier & structure</strong>
+                <small>Ajoute un ou plusieurs éléments au pack DJ choisi</small>
+              </div>
+              <div class="chips furniture-options" id="furnitureOptions">
+                <button type="button" class="chip furniture-chip" data-furniture="Pupitre DJ">Pupitre DJ</button>
+                <button type="button" class="chip furniture-chip" data-furniture="Structure lighting">Structure lighting</button>
+                <button type="button" class="chip furniture-chip" data-furniture="Barnum extérieur">Barnum extérieur</button>
+              </div>
+              <div id="furnitureHelp" class="computed furniture-help">Aucun mobilier ajouté.</div>
+            </div>
 
             <div class="field-label">2. Matériel fourni sur place</div>
             <div class="chips" data-field="materiel_sur_place">
@@ -177,6 +198,9 @@
               <button type="button" class="chip" data-value="Câbles XLR">Câbles XLR</button>
               <button type="button" class="chip" data-value="Rallonges">Rallonges</button>
               <button type="button" class="chip" data-value="Multiprises">Multiprises</button>
+              <button type="button" class="chip" data-value="Pupitre DJ">Pupitre DJ</button>
+              <button type="button" class="chip" data-value="Structure lighting">Structure lighting</button>
+              <button type="button" class="chip" data-value="Barnum extérieur">Barnum extérieur</button>
             </div>
           </fieldset>
 
@@ -377,7 +401,7 @@
         </div>
         <div class="settings-card">
           <h3>Version</h3>
-          <p><strong>DJ Planner V1.4.0</strong><br>Synchronisation Google Calendar : options, prestations confirmées et indisponibilités.</p>
+          <p><strong>DJ Planner V1.4.1</strong><br>Pack mobilier cumulable + nouveaux choix d’ambiance et de styles.</p>
           <p class="muted">DJ Planner reste la source principale. Google Calendar reçoit une copie opérationnelle sans données financières.</p>
         </div>
       </section>
@@ -438,7 +462,7 @@
 
   <div id="toast" class="toast"></div>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="./google-sync.js?v=1.4.0"></script>
-  <script src="./app.js?v=1.4.0"></script>
+  <script src="./google-sync.js?v=1.4.1"></script>
+  <script src="./app.js?v=1.4.1"></script>
 </body>
 </html>

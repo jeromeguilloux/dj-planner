@@ -1,81 +1,52 @@
-# DJ Planner V1.4.0 — Synchronisation Google Calendar
+# DJ Planner V1.4.1 — Pack mobilier & Direction musicale
 
-## Architecture
-DJ Planner reste la source principale.
+## Nouveautés
 
-Flux :
-**DJ Planner → Google Calendar → Calendrier Apple**
+### Pack mobilier cumulable
+Le Pack mobilier est indépendant du niveau principal :
+- Pack DJ
+- DJ + Son
+- Pack complet
 
-Agenda Google cible :
-`DJ Planner`
+Il peut donc être ajouté à n'importe lequel d'entre eux.
 
-Compte Google attendu :
-`edouardkinner.event@gmail.com`
+Éléments disponibles individuellement :
+- Pupitre DJ
+- Structure lighting
+- Barnum extérieur
 
-## Données synchronisées
-Pour les prestations en option ou confirmées :
-- date ;
-- heure d'arrivée / début ;
-- heure de fin ;
-- lieu et adresse ;
-- contact et téléphone ;
-- public ;
-- styles ;
-- préconisations ;
-- matériel à apporter ;
-- notes opérationnelles.
+Les éléments choisis sont automatiquement ajoutés à :
+- la liste « À apporter » ;
+- le Mode Jour J ;
+- le détail de la prestation ;
+- les informations opérationnelles synchronisées vers Google Calendar.
 
-Pour les journées verrouillées :
-- événement journée entière « INDISPONIBLE DJ » ;
-- motif et note.
+### Direction musicale
 
-## Données jamais envoyées
-- cachet ;
-- frais de déplacement ;
-- acompte ;
-- solde ;
-- statut de paiement ;
-- facture ;
-- calcul de charges ;
-- données fiscales.
+Nouvelles ambiances :
+- Évènement sportif
+- Pro-Corporate
+- Festival
 
-## Règles
-- OPTION : crée/met à jour `OPTION DJ • Lieu`.
-- CONFIRMÉE : crée/met à jour `DJ • Lieu`.
-- ANNULÉE : supprime l'événement Google associé.
-- INDISPONIBLE : crée un événement journée entière.
-- DÉVERROUILLAGE : supprime l'indisponibilité de Google.
-- Les anciennes prestations passées non encore synchronisées ne sont pas envoyées automatiquement.
-- Les événements Google déjà liés conservent leur identifiant pour éviter les doublons.
-- Une propriété privée `djPlannerId` est aussi stockée dans Google Calendar pour retrouver un événement si nécessaire.
+Nouveaux styles :
+- Electro/House
+- Rock
 
-## Connexion
-La PWA utilise Google Identity Services et le scope :
-`https://www.googleapis.com/auth/calendar.events.owned`
+Tous les choix existants sont conservés.
 
-Le Client ID OAuth peut être présent dans une application Web publique.
-**Aucun client secret n'est intégré dans DJ Planner.**
-
-Le jeton d'accès Google reste uniquement en mémoire de la session.
-À l'expiration ou après fermeture de la PWA, il faut utiliser « Reconnecter Google ».
-Les modifications réalisées hors connexion Google restent locales et passent en attente.
-
-## Premier test
-1. Mettre à jour GitHub Pages avec la V1.4.0.
-2. Sur iPhone, recharger une fois le site/PWA.
-3. Plus > Google Calendar > Connecter Google.
-4. Choisir `edouardkinner.event@gmail.com`.
-5. Accepter l'accès Calendar.
-6. La première connexion synchronise les options, prestations confirmées et indisponibilités futures.
-7. Vérifier l'agenda secondaire `DJ Planner`.
+## Compatibilité
+- aucune donnée existante supprimée ;
+- les anciennes prestations restent compatibles ;
+- Google Calendar V1.4 reste actif ;
+- aucune modification des couleurs actuelles du planning.
 
 ## Mise à jour GitHub
-1. Décompresse `DJ_Planner_V1_4_0.zip`.
-2. GitHub > `dj-planner`.
+1. Décompresse `DJ_Planner_V1_4_1.zip`.
+2. GitHub > dépôt `dj-planner`.
 3. `Add file` > `Upload files`.
-4. Dépose tout le contenu, y compris `google-sync.js`.
-5. Commit conseillé : `DJ Planner V1.4.0 - Google Calendar sync`.
-6. Attends GitHub Pages.
-7. Recharge Safari puis relance la PWA.
+4. Dépose tout le contenu.
+5. Commit conseillé : `DJ Planner V1.4.1 - mobilier et direction musicale`.
+6. Attends le redéploiement GitHub Pages.
+7. Sur iPhone, recharge une fois dans Safari puis relance la PWA.
 
-Cache PWA : `dj-planner-v1-4-0`.
+Cache PWA : `dj-planner-v1-4-1`.
