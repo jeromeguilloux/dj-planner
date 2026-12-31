@@ -1,0 +1,31 @@
+/* Run from repository root: node tests/finance.test.cjs */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync('finance-engine.js','utf8'),ctx);const F=ctx.window.DJPFinanceEngine;
+const base={id:'a',lieu:'Test',date:'2027-06-01',statut:'realisee',cachet:100,frais_deplacement:20,vat_rate:20,acompte_recu:36,date_acompte_recu:'2026-12-01',solde_recu:84,date_solde_recu:'2027-06-01'};
+const run=(events=[base],quotes=[],simulations=[],book=F.empty(),opts={})=>F.analyze(events,quotes,simulations,book,2027,{today:'2027-12-31',levyPct:23,...opts});
+let n=0;function test(label,fn){fn();console.log('OK '+label);n++}
+test('Ventilation 120 TTC = 100 HT + 20 TVA',()=>{const a=F.eventAmounts(base);assert.equal(a.ttc,12000);assert.equal(a.ht,10000);assert.equal(a.vat,2000)});
+test('Franchise 0 explicite',()=>assert.equal(F.eventAmounts({...base,vat_rate:0}).ht,12000));
+test('Taux inconnu jamais assimilé à zéro',()=>assert.equal(F.eventAmounts({...base,vat_rate:null}).ht,null));
+test('Hypothèse temporaire non destructive',()=>{const e={...base};delete e.vat_rate;assert.equal(F.eventAmounts(e,0).assumed,true);assert.ok(!('vat_rate' in e))});
+test('Acompte interannuel',()=>{const a=run();assert.equal(a.bookedHT,10000);assert.equal(a.receivedTTC,8400);assert.equal(a.receivedHT,7000);assert.equal(a.vat,1400);assert.equal(a.levies,1610)});
+test('Non facturé inclus dans provisions',()=>assert.equal(run([{...base,facture_envoyee:false}]).levies,1610));
+test('TTC inconnu exclu du HT et signalé',()=>{const a=run([{...base,vat_rate:null}]);assert.equal(a.unknownTTC,8400);assert.equal(a.receivedHT,0);assert.equal(a.bookedUnknownTTC,12000)});
+test('Taux supposé affiché',()=>{const a=run([{...base,vat_rate:null}],[],[],F.empty(),{assumeVat:0});assert.equal(a.assumedCashTTC,8400);assert.equal(a.assumedBookedTTC,12000)});
+test('Paiement non daté exclu',()=>{const a=run([{...base,date_solde_recu:'',date_reglement:''}]);assert.equal(a.undatedTTC,8400);assert.equal(a.receivedTTC,0)});
+test('Paiement futur exclu',()=>assert.equal(run([base],[],[],F.empty(),{today:'2027-05-01'}).receivedTTC,0));
+test('Date de réservation différente de date de paiement',()=>assert.equal(run([{...base,date:'2026-12-31'}]).receivedTTC,8400));
+test('Annulation exclue du réservé mais encaissement conservé',()=>{const a=run([{...base,statut:'annulee'}]);assert.equal(a.bookedTTC,0);assert.equal(a.receivedTTC,8400)});
+test('Indisponibilité ignorée',()=>assert.equal(run([{...base,record_type:'unavailability'}]).receivedTTC,0));
+test('Déduplication par id',()=>assert.equal(run([base,base]).receivedTTC,8400));
+test('Solde restant TTC',()=>assert.equal(run([{...base,solde_recu:0}]).remaining,8400));
+test('Arrondis des paiements réconciliés',()=>{const e={...base,cachet:1.01,frais_deplacement:0,acompte_recu:.34,solde_recu:.67};const a=F.eventAmounts(e),ps=F.payments(e,a);assert.equal(ps.reduce((s,p)=>s+p.ht,0),a.ht);assert.equal(ps.reduce((s,p)=>s+p.vat,0),a.vat)});
+test('Instantané de devis exact conservé',()=>{const e={...base,cachet:.03,frais_deplacement:0,quote_ht_cents:2,quote_vat_cents:1,vat_rate:25};assert.equal(F.eventAmounts(e).ht,2)});
+test('Taux invalide rejeté',()=>assert.throws(()=>F.eventAmounts({...base,vat_rate:-1}),/TVA/));
+test('Coûts et heures inconnus : aucun net fictif',()=>{const a=run();assert.equal(a.covered,0);assert.equal(a.hourly,null)});
+test('Rémunération pondérée et négatif conservé',()=>{const b=F.empty();b.details.a={category:'Mariages',simulationId:'',cost:20,hours:2,levyPct:0};b.details.b={category:'Mariages',simulationId:'',cost:110,hours:8,levyPct:0};const a=run([base,{...base,id:'b'}],[],[],b);assert.equal(a.covered,2);assert.equal(a.available,70);assert.equal(a.hourly,7);assert.equal(a.groups[0].hours,10)});
+test('Offres alternatives sans double comptage',()=>{const m={eventId:'a',date:'2027-06-01'},qs=[{id:'q1',meta:m,issuedOn:'2027-01-01',status:'superseded'},{id:'q2',meta:m,issuedOn:'2027-01-02',status:'accepted'}];const a=run([],qs);assert.equal(a.issued,2);assert.equal(a.opportunities,1);assert.equal(a.won,1);assert.equal(a.conversion,1);assert.equal(a.bookedTTC,0)});
+test('Projection et cible de revenu',()=>{const p=F.project({dates:100,averageHT:300,fixed:1000,amort:2000,variable:20,levyPct:20,targetMonthly:1000,targetHourly:30,hoursPerDate:5,vatRate:20});assert.equal(p.ht,30000);assert.equal(p.ttc,36000);assert.equal(p.available,19000);assert.equal(p.hourly,38);assert.equal(p.targetHT,21250)});
+test('Projection sans heures refusée',()=>assert.throws(()=>F.project({dates:100,averageHT:300,fixed:1000,amort:2000,variable:20,levyPct:20,targetMonthly:1000,targetHourly:30,hoursPerDate:0,vatRate:20}),/invalides/));
+test('Sauvegarde des paramètres et projection',()=>{const b=F.empty();b.details.a={category:'Autres',simulationId:'',cost:0,hours:1,levyPct:null};assert.equal(JSON.stringify(F.validate(JSON.parse(JSON.stringify(b)))),JSON.stringify(b))});
+console.log(n+' scénarios financiers réussis.');

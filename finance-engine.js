@@ -24,7 +24,7 @@ window.DJPFinanceEngine=(function financeEngine(){
  function empty(){return{version:1,details:{},projection:null}}
  function validate(b){
   if(!b||b.version!==1||!b.details||Array.isArray(b.details)||typeof b.details!=="object")throw Error("Paramètres de pilotage invalides");
-  const out=empty();
+  const out=empty();out.details=Object.create(null);
   for(const [id,d] of Object.entries(b.details)){if(!id||!d||!categories.includes(d.category)&&d.category!=="")throw Error("Catégorie invalide");out.details[id]={category:d.category,simulationId:String(d.simulationId||""),cost:d.cost===null?null:number(d.cost),hours:d.hours===null?null:number(d.hours),levyPct:d.levyPct===null?null:number(d.levyPct)};if(d.hours===0||d.levyPct>=100)throw Error("Durée ou prélèvement invalide")}
   if(b.projection!==null){project(b.projection);out.projection=clone(b.projection)}
   return out;
@@ -42,7 +42,7 @@ window.DJPFinanceEngine=(function financeEngine(){
   const map=new Map(months.map(m=>[m.month,m])),all=[],cash=[],missing=[],undated=[],seen=new Set();
   for(const e of events){if(e.record_type==="unavailability"||seen.has(e.id))continue;seen.add(e.id);
    let a;try{a=eventAmounts(e,assume)}catch(err){missing.push({id:e.id,title:e.lieu,reason:err.message});a={ttc:money(oldNum(e.cachet))+money(oldNum(e.frais_deplacement)),ht:null,vat:null,rate:null,assumed:false}}
-   const d=b.details[e.id]||{category:"",simulationId:"",cost:null,hours:null,levyPct:null};
+   const d=Object.hasOwn(b.details,e.id)?b.details[e.id]:{category:"",simulationId:"",cost:null,hours:null,levyPct:null};
    const q=quotes.find(q=>q.status==="accepted"&&(q.bookingId===e.id||e.business_quote_id===q.id));
    const matched=q&&a.ht!==null&&q.public.ttcCents===a.ttc&&q.public.htCents===a.ht&&q.public.vatRate===a.rate;
    const sid=d.simulationId||(matched?q.simulationId:"");
@@ -62,11 +62,11 @@ window.DJPFinanceEngine=(function financeEngine(){
   for(const x of realized){const g=groups[x.category];g.count++;g.ht+=x.ht??0;if(x.ht===null)g.unknownTTC+=x.ttc;if(x.available!==null){g.covered++;g.available+=x.available;g.hours+=x.hours}}
   const yearQuotes=quotes.filter(q=>q.issuedOn?.startsWith(ys+"-")&&q.issuedOn<=today);
   // Count an opportunity once, not each version or alternative. Cohort by first issuance in selected year.
-  const key=q=>q.meta.eventId?"event:"+q.meta.eventId:"manual:"+[q.meta.date,q.meta.title,q.meta.venue,q.meta.client].map(x=>String(x||"").trim().toLowerCase()).join("|");
+  const key=q=>q.meta.eventId?"event:"+q.meta.eventId:"manual:"+[q.meta.date,q.meta.title,q.meta.venue,q.meta.client].map(x=>String(x||"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ")).join("|");
   const cohort=new Map();for(const q of quotes.filter(x=>x.issuedOn&&x.issuedOn<=today)){const k=key(q),g=cohort.get(k)||[];g.push(q);cohort.set(k,g)}
   const opportunities=[...cohort.values()].filter(g=>g.map(q=>q.issuedOn).sort()[0].startsWith(ys+"-"));
   const won=opportunities.filter(g=>g.some(q=>q.status==="accepted")).length;
-  return {months,events:all,cash,undated,missing,groups:Object.values(groups).filter(g=>g.count),bookedTTC:sum(booked,"ttc"),bookedHT:sum(booked,"ht"),bookedUnknownTTC:sum(booked.filter(x=>x.ht===null),"ttc"),realized:realized.length,confirmed:booked.filter(x=>x.status==="confirmee").length,realizedHT:sum(realized,"ht"),realizedUnknownTTC:sum(realized.filter(x=>x.ht===null),"ttc"),receivedTTC:sum(cash,"ttc"),receivedHT:sum(cash,"ht"),vat:sum(cash,"vat"),unknownTTC:sum(cash.filter(x=>x.ht===null),"ttc"),levies:levy===null?null:sum(cash,"levies"),remaining:sum(booked,"remaining"),covered:covered.length,available:sum(covered,"available"),hours:sum(covered,"hours"),hourly:covered.length?sum(covered,"available")/sum(covered,"hours"):null,invoiceTTC:sum(cash.filter(x=>x.invoice),"ttc"),undatedTTC:sum(undated,"ttc"),assumedCashTTC:sum(cash.filter(x=>x.assumed),"ttc"),issued:yearQuotes.length,opportunities:opportunities.length,won,conversion:opportunities.length?won/opportunities.length:null};
+  return {months,events:all,cash,undated,missing,groups:Object.values(groups).filter(g=>g.count),bookedTTC:sum(booked,"ttc"),bookedHT:sum(booked,"ht"),bookedUnknownTTC:sum(booked.filter(x=>x.ht===null),"ttc"),assumedBookedTTC:sum(booked.filter(x=>x.assumed),"ttc"),realized:realized.length,confirmed:booked.filter(x=>x.status==="confirmee").length,realizedHT:sum(realized,"ht"),realizedUnknownTTC:sum(realized.filter(x=>x.ht===null),"ttc"),receivedTTC:sum(cash,"ttc"),receivedHT:sum(cash,"ht"),vat:sum(cash,"vat"),unknownTTC:sum(cash.filter(x=>x.ht===null),"ttc"),levies:levy===null?null:sum(cash,"levies"),remaining:sum(booked,"remaining"),covered:covered.length,available:sum(covered,"available"),hours:sum(covered,"hours"),hourly:covered.length?sum(covered,"available")/sum(covered,"hours"):null,invoicedBookedHT:sum(booked.filter(x=>events.find(e=>e.id===x.id)?.facture_envoyee),"ht"),invoicedBookedUnknownTTC:sum(booked.filter(x=>x.ht===null&&events.find(e=>e.id===x.id)?.facture_envoyee),"ttc"),invoiceTTC:sum(cash.filter(x=>x.invoice),"ttc"),undatedTTC:sum(undated,"ttc"),assumedCashTTC:sum(cash.filter(x=>x.assumed),"ttc"),issued:yearQuotes.length,opportunities:opportunities.length,won,conversion:opportunities.length?won/opportunities.length:null};
  }
  return{split,eventAmounts,payments,empty,validate,project,analyze,categories};
 })();
