@@ -28,7 +28,7 @@ window.DJPAssetEngine=(function assetEngine(){
   if(groups.some(g=>!b[g].count))throw Error("Inventaire incomplet : chaque groupe doit être représenté avant application.");
   for(const k of ["DJ01","SON80","SON250","MOB01","MOB02","MOB03","OPT01"])c.modules[k].costPerUse=b[k].perUse+(k==="OPT01"?r.fogConsumable:0);
   c.modules.LUM01.costPerUse=b.LUM_SHARED.perUse;c.modules.LUM02.costPerUse=b.LUM_SHARED.perUse+b.LUM_PLUS.perUse;c.commonAnnual=b.COMMON.annual;
-  c.assetCostBasis={partial:s.unknown.length>0,unknown:s.unknown,planned:[...s.planned,...s.unconfirmed].map(a=>({name:a.name,group:a.group})),appliedAt:new Date().toISOString()};
+  c.assetCostBasis={partial:s.unknown.length>0,unknown:s.unknown,unknownDetails:s.rows.filter(a=>a.remaining===null).map(a=>({name:a.name,group:a.group})),planned:[...s.planned,...s.unconfirmed].map(a=>({name:a.name,group:a.group})),appliedAt:new Date().toISOString()};
   return c;
  }
  return {groups,statuses,validate,summarize,applyCosts};

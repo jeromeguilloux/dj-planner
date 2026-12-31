@@ -1,0 +1,30 @@
+/* Run with Node.js from the repository root: node tests/business.test.cjs */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={window:{}};vm.createContext(ctx);
+for(const f of ['business-engine.js','asset-engine.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
+const E=ctx.window.DJPBusinessEngine,A=ctx.window.DJPAssetEngine;
+const config={annualDates:10,minimumHourly:10,fixedAnnual:100,commonAnnual:20,levies:{social:10,tax:0,training:0},vatRate:0,depositPct:25,travel:{distanceKm:10,costPerKm:1,pricePerKm:2,freeKm:0,hours:1},tiers:Object.fromEntries(E.tiers.map(t=>[t,{basePrice:100,baseHours:2,hourlyIncrement:10,prepHours:1,targetHourly:10}])),modules:Object.fromEntries(E.modules.map(k=>[k,{label:k,price:50,costPerUse:5,hours:1}]))};
+const input={tier:'event',mixHours:4,sound:'SON80',light:'LUM01'};
+let count=0;function test(label,fn){fn();console.log('OK '+label);count++}
+const r=E.calculate(config,input);
+test('Prix, temps, coûts, disponible et acompte',()=>{assert.equal(r.client.htCents,24000);assert.equal(r.internal.totalHours,9);assert.equal(r.internal.costs,37);assert.equal(r.internal.available,179);assert.equal(r.client.depositCents,6000)});
+for(const sound of E.sounds)for(const light of E.lights)test(sound+' / '+light,()=>assert.ok(E.calculate(config,{...input,sound,light,special:{label:'Test',price:50,cost:5}}).internal.known));
+test('SONSPEC inconnu',()=>assert.equal(E.calculate(config,{...input,sound:'SONSPEC',special:{label:'Test',price:50}}).internal.hourly,null));
+test('Pas de structure double',()=>assert.equal(E.calculate(config,{...input,light:'LUM02',options:['MOB02']}).client.htCents,E.calculate(config,{...input,light:'LUM02'}).client.htCents));
+test('Franchise kilométrique',()=>assert.equal(E.calculate(config,{...input,freeKm:10}).internal.costs,r.internal.costs));
+test('TVA et confidentialité',()=>{assert.equal(E.calculate(config,{...input,vatRate:20}).client.ttcCents,28800);assert.ok(!JSON.stringify(E.clientExport(r)).includes('cost'))});
+const asset=(id,group,purchase,remaining,months,uses,status='owned')=>({id,name:id,group,purchase,remaining,months,uses,status,logs:[]});
+const items=[asset('dj','DJ01',200,100,12,10),asset('s1','SON80',100,100,12,5),asset('s2','SON250',200,200,24,5),asset('std','LUM_SHARED',120,120,12,6),asset('plus','LUM_PLUS',120,120,12,2,'planned'),asset('p','MOB01',60,60,6,6),asset('str','MOB02',0,0,12,1),asset('b','MOB03',0,0,12,1),asset('fog','OPT01',24,24,24,2),asset('common','COMMON',60,60,12,10)];
+const registry={version:1,items,fogConsumable:10},summary=A.summarize(registry),next=A.applyCosts(config,registry);
+test('Amortissement annuel plafonné au capital',()=>assert.equal(summary.annual,672));
+test('Éclairage partagé sans double comptage',()=>{assert.equal(next.modules.LUM01.costPerUse,20);assert.equal(next.modules.LUM02.costPerUse,80)});
+test('Consommable distinct',()=>assert.equal(next.modules.OPT01.costPerUse,16));
+test('Coûts communs',()=>assert.equal(next.commonAnnual,60));
+test('Prix et instantané préservés',()=>{assert.equal(next.modules.LUM01.price,config.modules.LUM01.price);assert.equal(E.calculate(r.snapshot.config,r.snapshot.input).client.htCents,24000);assert.equal(config.modules.LUM01.costPerUse,5)});
+test('Statut prévisionnel et capital',()=>{assert.equal(summary.planned.length,1);assert.equal(summary.recovered,100)});
+const incomplete={...registry,items:[...items,asset('unknown','LUM_PLUS',null,null,24,2,'planned')]};
+test('Montant inconnu exige confirmation',()=>{assert.throws(()=>A.applyCosts(config,incomplete),/inconnus/);assert.equal(A.applyCosts(config,incomplete,true).assetCostBasis.partial,true);assert.equal(A.applyCosts(config,incomplete,true).assetCostBasis.unknownDetails[0].group,'LUM_PLUS')});
+test('Identifiants dupliqués refusés',()=>assert.throws(()=>A.validate({...registry,items:[...items,items[0]]}),/invalide/));
+test('Double sortie du même événement refusée',()=>assert.throws(()=>A.validate({...registry,items:[{...items[0],logs:[{id:'a',kind:'use',date:'2027-01-01',note:'',eventId:'evt'},{id:'b',kind:'use',date:'2027-01-01',note:'',eventId:'evt'}]},...items.slice(1)]}),/déjà comptée/));
+test('Restauration JSON sans perte du registre',()=>assert.equal(JSON.stringify(A.validate(JSON.parse(JSON.stringify(registry)))),JSON.stringify(registry)));
+console.log(count+' scénarios réussis.');

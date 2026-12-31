@@ -10,3 +10,5 @@ Version de développement, non publiée. Le référentiel financier et les donn�
 
 ## Lot 2 — registre matériel
 Importer le fichier privé d'inventaire dans Business > Parc matériel. L'inventaire et ses journaux sont compris dans la sauvegarde Business Studio. L'application des coûts au catalogue est volontaire et ne change ni les prix de vente ni les instantanés. Les équipements prévisionnels ou au statut inconnu peuvent être simulés, mais signalés. Les valeurs inconnues sont exclues uniquement après confirmation. Le capital restant et les sorties réelles sont saisis manuellement. Le journal d'entretien ne modifie pas automatiquement les charges fixes. Aucun inventaire privé n'est présent dans le dépôt.
+
+Tests reproductibles (Node.js) : `node tests/business.test.cjs`. Les coûts modifiés dans l'inventaire sont signalés jusqu'à leur application explicite au catalogue.
