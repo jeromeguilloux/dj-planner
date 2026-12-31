@@ -1,0 +1,35 @@
+/* Run from repository root: node tests/quotes.test.cjs */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync('quote-engine.js','utf8'),ctx);const Q=ctx.window.DJPQuoteEngine;
+const seller={...Q.empty().seller,series:'TEST',brand:'Exemple',legalName:'Exemple EI',address:'Adresse fictive',siret:'12345678901234',email:'test@example.invalid',vatMode:'exempt',vatNotice:'Mention fictive',paymentTerms:'Paiement',cancellationTerms:'Annulation',extensionTerms:'Prolongation',technicalTerms:'Technique',consumerTerms:'Consommateur',legalChecked:true};
+const m={title:'Test',client:'Client test',clientAddress:'Adresse fictive',clientType:'consumer',date:'2027-06-01',validUntil:'2027-05-01',venue:'Lieu fictif',start:'20:00',end:'00:00'};
+const sim={id:'s1',result:{client:{lines:[{code:'DJ01',label:'DJ',amountCents:10000},{code:'TRAVEL',label:'Trajet',amountCents:2000}],discountCents:0,htCents:12000,vatCents:0,ttcCents:12000,depositCents:3600,balanceCents:8400,vatRate:0,mixHours:4},internal:{costs:42},snapshot:{secret:'privé'}}};
+const day='2027-01-01',newBook=()=>({...Q.empty(),seller}),draft=()=>Q.draft(newBook(),sim,m,'q1',day),issued=()=>Q.issue(draft(),'q1',day),accepted=()=>Q.transition(issued(),'q1','accepted','2027-01-03','Accord écrit');
+let n=0;function test(label,fn){fn();console.log('OK '+label);n++}
+test('Brouillon sans numéro',()=>assert.equal(draft().quotes[0].number,''));
+test('Émission et numéro',()=>assert.equal(issued().quotes[0].number,'D-2027-TEST-0001'));
+test('Numéro séquentiel distinct',()=>{let b=issued();b=Q.draft(b,sim,m,'q2',day);b=Q.issue(b,'q2',day);assert.equal(b.quotes[1].number,'D-2027-TEST-0002')});
+test('Validation fiscale et juridique requise',()=>{const b=draft();b.seller.legalChecked=false;assert.throws(()=>Q.issue(b,'q1',day),/Validation juridique/)});
+test('Série locale requise',()=>{const b=draft();b.seller.series='';assert.throws(()=>Q.issue(b,'q1',day),/Série/)});
+test('Mentions consommateurs requises',()=>{const b=draft();b.seller.consumerTerms='';assert.throws(()=>Q.issue(b,'q1',day),/consommateurs/)});
+test('Amplitude horaire contrôlée',()=>{const b=Q.edit(draft(),'q1',{...m,end:'21:00'});assert.throws(()=>Q.issue(b,'q1',day),/Amplitude/)});
+test('Horaires nocturnes acceptés',()=>assert.equal(issued().quotes[0].meta.end,'00:00'));
+test('Franchise et TVA cohérentes',()=>{const b=draft();b.seller.vatMode='standard';b.seller.vatId='FRTEST';assert.throws(()=>Q.issue(b,'q1',day),/TVA/)});
+test('Devis émis non modifiable',()=>assert.throws(()=>Q.edit(issued(),'q1',{...m,title:'modifié'}),/brouillon/));
+test('Identité émetteur figée',()=>{const b=issued();b.seller.brand='Autre';assert.equal(Q.validateBook(b).quotes[0].seller.brand,'Exemple')});
+test('Révision crée nouveau numéro sans modifier prix précédent',()=>{let b=issued();b=Q.draft(b,sim,m,'q2',day,'q1');assert.equal(b.quotes[0].status,'issued');b=Q.issue(b,'q2',day);assert.equal(b.quotes[0].status,'superseded');assert.equal(b.quotes[0].public.ttcCents,12000);assert.equal(b.quotes[1].number,'D-2027-TEST-0002');assert.equal(b.quotes[1].revision,2)});
+test('Révision d’un devis accepté interdite',()=>assert.throws(()=>Q.draft(accepted(),sim,m,'q2',day,'q1'),/Révision/));
+test('Accord explicite nécessaire',()=>assert.throws(()=>Q.transition(issued(),'q1','accepted','2027-01-02',''),/accord client/));
+test('Devis expiré non acceptable',()=>assert.throws(()=>Q.transition(issued(),'q1','accepted','2027-05-02','Accord'),/expiré/));
+test('Une seule offre acceptée',()=>{let b=issued();b=Q.issue(Q.draft(b,sim,m,'q2',day),'q2',day);b=Q.transition(b,'q1','accepted',day,'Accord');assert.throws(()=>Q.transition(b,'q2','accepted',day,'Accord'),/autre offre/)});
+test('Relance manuelle',()=>assert.equal(Q.reminder(issued(),'q1','2027-01-10').quotes[0].relanceOn,'2027-01-10'));
+test('Export public sans coûts ni historique interne',()=>{const a=Q.publicQuote(accepted().quotes[0]);const s=JSON.stringify(a);for(const k of ['costs','secret','simulationId','history','bookingId','legalChecked','eventId'])assert.ok(!s.includes(k))});
+test('Conversion sans encaissement',()=>{const p=Q.bookingDraft(accepted().quotes[0],day);assert.equal(p.cachet,100);assert.equal(p.frais_deplacement,20);assert.equal(p.acompte_demande,36);assert.equal(p.acompte_recu,0);assert.equal(p.solde_recu,0);assert.equal(p.id,'quote_q1')});
+test('Conversion avant acceptation interdite',()=>assert.throws(()=>Q.bookingDraft(issued().quotes[0],day),/non accepté/));
+test('Conversion TVA bloquée',()=>{const q=accepted().quotes[0];q.public.vatRate=20;assert.throws(()=>Q.bookingDraft(q,day),/TVA/)});
+test('Pas de transfert rétroactif',()=>assert.throws(()=>Q.bookingDraft(accepted().quotes[0],'2027-06-02'),/passée/));
+test('Association stable et non remplaçable',()=>{const b=Q.linkBooking(accepted(),'q1','ev1');assert.equal(Q.linkBooking(b,'q1','ev1').quotes[0].bookingId,'ev1');assert.throws(()=>Q.linkBooking(b,'q1','ev2'),/Association/)});
+test('Totaux invalides refusés',()=>{const b=issued();b.quotes[0].public.htCents=1;assert.throws(()=>Q.validateBook(b),/incohérents/)});
+test('Sauvegarde JSON conserve les devis',()=>assert.equal(JSON.stringify(Q.validateBook(JSON.parse(JSON.stringify(accepted())))),JSON.stringify(accepted())));
+test('Numéro dupliqué refusé',()=>{let b=issued();b=Q.issue(Q.draft(b,sim,m,'q2',day),'q2',day);b.quotes[1].number=b.quotes[0].number;assert.throws(()=>Q.validateBook(b),/dupliqué/)});
+console.log(n+' scénarios devis réussis.');
