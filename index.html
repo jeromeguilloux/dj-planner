@@ -12,10 +12,11 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./styles.css?v=1.4.2">
-<link rel="stylesheet" href="./business-studio.css?v=2.0-dev4">
+<link rel="stylesheet" href="./business-studio.css?v=2.0-dev5">
 </head>
 <body>
   <div id="app">
+    <div id="recipeBanner" hidden role="status" style="padding:8px;background:#a96821;color:white;font-weight:bold;text-align:center">RECETTE LOCALE · COPIE DE TEST · GOOGLE DÉSACTIVÉ</div>
     <header class="topbar">
       <div>
         <div class="eyebrow" id="djNameDisplay">ÉDOUARD KINNER</div>
@@ -401,14 +402,14 @@
           <p>Tes prestations restent enregistrées localement sur cet appareil. Fais régulièrement une sauvegarde complète.</p>
           <button class="primary-btn" id="backupBtn">Sauvegarder toutes les données</button>
           <label class="file-btn">Restaurer une sauvegarde <input id="restoreInput" type="file" accept=".json,application/json"></label>
-          <button class="secondary-btn full" id="csvBtn">Exporter en CSV</button>
+          <div id="backupRestorePanel"></div><button class="secondary-btn full" id="csvBtn">Exporter en CSV</button>
         </div>
         <div class="settings-card">
           <h3>Archives</h3><div id="archiveList" class="stack compact"></div>
         </div>
         <div class="settings-card">
           <h3>Version</h3>
-          <p><strong>DJ Planner V2.0-dev4</strong><br>Business Studio, lot 4 expérimental. Ne pas publier avant recette.</p>
+          <p><strong>DJ Planner V2.0-dev5</strong><br>Business Studio, lot 5 expérimental. Ne pas publier avant recette.</p>
           <p class="muted">DJ Planner reste la source principale. Google Calendar reçoit une copie opérationnelle sans données financières.</p>
         </div>
       </section>
@@ -469,16 +470,18 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="./google-sync.js?v=1.4.2"></script>
-  <script src="./finance-engine.js?v=2.0-dev4"></script>
-  <script src="./app.js?v=2.0-dev4"></script>
-  <script src="./business-engine.js?v=2.0-dev4"></script>
-  <script src="./asset-engine.js?v=2.0-dev4"></script>
-  <script src="./quote-engine.js?v=2.0-dev4"></script>
-  <script src="./business-studio.js?v=2.0-dev4"></script>
-  <script src="./asset-studio.js?v=2.0-dev4"></script>
-  <script src="./quote-studio.js?v=2.0-dev4"></script>
-  <script src="./finance-studio.js?v=2.0-dev4"></script>
+  <script src="./recipe-mode.js?v=2.0-dev5"></script>
+  <script src="./google-sync.js?v=2.0-dev5"></script>
+  <script src="./finance-engine.js?v=2.0-dev5"></script>
+  <script src="./app.js?v=2.0-dev5"></script>
+  <script src="./business-engine.js?v=2.0-dev5"></script>
+  <script src="./asset-engine.js?v=2.0-dev5"></script>
+  <script src="./quote-engine.js?v=2.0-dev5"></script>
+  <script src="./business-studio.js?v=2.0-dev5"></script>
+  <script src="./asset-studio.js?v=2.0-dev5"></script>
+  <script src="./quote-studio.js?v=2.0-dev5"></script>
+  <script src="./finance-studio.js?v=2.0-dev5"></script>
+  <script src="./backup-engine.js?v=2.0-dev5"></script>
+  <script src="./backup-studio.js?v=2.0-dev5"></script>
 </body>
 </html>

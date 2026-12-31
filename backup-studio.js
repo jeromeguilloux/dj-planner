@@ -84,5 +84,5 @@
  input.onchange=async e=>{if(busy)return;try{guard();if(pending())throw Error("Restauration en attente");const f=e.target.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("Fichier trop volumineux (20 Mo maximum)");incoming=K.parse(JSON.parse(await f.text()),V(),window.DJP_RECIPE);safety=false;await preview()}catch(e){incoming=null;root.innerHTML="";alert("Fichier non restauré : "+e.message)}finally{e.target.value="";busy=false;setControls()}};
  window.DJPBackupOpen=()=>{nav("more");input.scrollIntoView({block:"center"});input.click()};
  window.DJPBackupDownload=()=>button.click();
- if(pending()){showRecovery();nav("more")}
+ if(pending()){showRecovery();const wait=setInterval(()=>{if(db){clearInterval(wait);nav("more")}},100)}
 })();

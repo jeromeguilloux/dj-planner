@@ -26,7 +26,7 @@ function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE
 
 window.DJPCreateBookingFromQuote=function(payload,existingId=""){
  return new Promise((resolve,reject)=>{
-  if(!db){reject(Error("Planning pas encore disponible."));return}
+  if(restoreLocked()){reject(Error("Restauration en attente."));return}if(!db){reject(Error("Planning pas encore disponible."));return}
   if(!payload||!payload.business_quote_id||!payload.business_quote_number||payload.statut!=="confirmee"){reject(Error("Données devis invalides."));return}
   const tr=db.transaction(STORE, "readwrite"),store=tr.objectStore(STORE),req=store.getAll();let failure=null,resultId=null;
   function abort(msg){failure=Error(msg);tr.abort()}
@@ -53,8 +53,9 @@ window.DJPCreateBookingFromQuote=function(payload,existingId=""){
 
 function getAllRaw(){return new Promise((resolve,reject)=>{const r=tx().getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
 function getRaw(id){return new Promise((resolve,reject)=>{const r=tx().get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-function saveEvent(ev){return new Promise((resolve,reject)=>{const r=tx('readwrite').put(ev);r.onsuccess=()=>resolve(ev);r.onerror=()=>reject(r.error)})}
-function removeEvent(id){return new Promise((resolve,reject)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error)})}
+function restoreLocked(){return localStorage.getItem('djp.restore.pending.v1')!==null}
+function saveEvent(ev){if(restoreLocked())return Promise.reject(Error('Termine la restauration avant de modifier le planning.'));return new Promise((resolve,reject)=>{const r=tx('readwrite').put(ev);r.onsuccess=()=>resolve(ev);r.onerror=()=>reject(r.error)})}
+function removeEvent(id){if(restoreLocked())return Promise.reject(Error('Termine la restauration avant de supprimer une fiche.'));return new Promise((resolve,reject)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error)})}
 function uid(){return 'ev_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)}
 function num(v){const n=Number(v||0);return Number.isFinite(n)?n:0}
 function calcFinance(ev){const total=Math.max(0,num(ev.cachet)+num(ev.frais_deplacement));const received=Math.max(0,num(ev.acompte_recu)+num(ev.solde_recu));const reste=Math.max(0,total-received);let paiement='a_recevoir';if(total>0&&received>=total)paiement='paye';else if(received>0)paiement='partiel';return{total,reste,paiement};}
@@ -67,10 +68,10 @@ async function getAllEvents(){return (await getAllRaw()).map(normalizeEvent)}
 async function getEvent(id){const ev=await getRaw(id);return ev?normalizeEvent(ev):null}
 
 function loadSettings(){try{return{djName:'ÉDOUARD KINNER',...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}}catch{return{djName:'ÉDOUARD KINNER'}}}
-function saveSettings(s){localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));applySettings()}
+function saveSettings(s){if(restoreLocked())throw Error('Restauration en attente');localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));applySettings()}
 function applySettings(){const s=loadSettings();$('djNameDisplay').textContent=(s.djName||'DJ').toUpperCase();if($('djNameInput'))$('djNameInput').value=s.djName||'';}
 function loadFinanceSettings(){try{return{...FINANCE_DEFAULTS,...JSON.parse(localStorage.getItem(FINANCE_SETTINGS_KEY)||'{}')}}catch{return{...FINANCE_DEFAULTS}}}
-function saveFinanceSettings(s){localStorage.setItem(FINANCE_SETTINGS_KEY,JSON.stringify({...loadFinanceSettings(),...s}))}
+function saveFinanceSettings(s){if(restoreLocked())throw Error('Restauration en attente');localStorage.setItem(FINANCE_SETTINGS_KEY,JSON.stringify({...loadFinanceSettings(),...s}))}
 function totalFinanceRate(){const s=loadFinanceSettings();return num(s.socialRate)+num(s.taxRate)+num(s.cfpRate)}
 function periodStartYearForDate(iso){const d=dateFromISO(iso),y=d.getFullYear(),m=d.getMonth()+1;return m>=5?y:y-1}
 function financePeriodBounds(startYear){return{start:`${startYear}-05-01`,end:`${startYear+1}-04-30`}}
@@ -414,7 +415,7 @@ async function refreshGoogleSyncUI(){
   }
 }
 
-async function syncSavedRecordIfPossible(ev){
+async function syncSavedRecordIfPossible(ev){if(restoreLocked())throw Error('Restauration en attente');
   const sync=window.DJGoogleSync;
   if(!sync || !sync.isConnected())return ev;
   try{
@@ -426,7 +427,7 @@ async function syncSavedRecordIfPossible(ev){
   }
 }
 
-async function queueRemoteDeleteForLocalRemoval(ev){
+async function queueRemoteDeleteForLocalRemoval(ev){if(restoreLocked())throw Error('Restauration en attente');
   const sync=window.DJGoogleSync;
   if(!sync || !ev?.google_event_id)return;
   sync.queueDelete(ev.google_event_id);
@@ -481,8 +482,6 @@ $('googleSyncNowBtn').addEventListener('click',async()=>{
 
 
 function downloadBlob(content,type,name){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('backupBtn').addEventListener('click',async()=>{const events=await getAllRaw(),payload={app:'DJ Planner',version:'2.0-dev4',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events,business_studio:window.DJPBusinessBackup?.()};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
-$('restoreInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.events))throw new Error('Format incorrect');if(!confirm(`Restaurer ${data.events.length} prestation(s) ? Les éléments ayant le même identifiant seront remplacés.`))return;for(const ev of data.events)await saveEvent(normalizeEvent(ev));if(data.settings?.djName)saveSettings(data.settings);if(data.finance_settings)saveFinanceSettings(data.finance_settings);showToast('Sauvegarde restaurée');renderMore()}catch(err){alert('Ce fichier ne semble pas être une sauvegarde DJ Planner valide.')}e.target.value=''});
 $('csvBtn').addEventListener('click',async()=>{const all=(await getAllEvents()).filter(isBooking),cols=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','duree','public','nombre_personnes','ambiances','styles','preconisations','styles_a_eviter','materiel_pack','mobilier_pack','materiel_sur_place','materiel_a_apporter','preparation','statut','cachet','frais_deplacement','vat_rate','total','quote_ht_cents','quote_vat_cents','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','reste','paiement','mode_reglement','date_reglement','facture_envoyee','notes'],esc=v=>`"${String(Array.isArray(v)?v.join(' | '):(v??'')).replace(/"/g,'""')}"`,csv='\ufeff'+[cols.join(';'),...all.map(ev=>cols.map(c=>esc(ev[c])).join(';'))].join('\n');downloadBlob(csv,'text/csv;charset=utf-8',`DJPlanner_Export_${isoToday()}.csv`)});
 
 function icsEscape(s=''){return String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
@@ -490,11 +489,11 @@ function localICSDate(date,time){const t=time||'00:00';return date.replace(/-/g,
 function plusDay(iso){const d=dateFromISO(iso);d.setDate(d.getDate()+1);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function downloadICS(ev){const startTime=ev.heure_arrivee||ev.heure_debut||'00:00',endTime=ev.heure_fin||ev.heure_debut||'23:59';let endDate=ev.date;if(endTime<startTime)endDate=plusDay(ev.date);const desc=[`Arrivée : ${ev.heure_arrivee||'—'}`,`Set : ${ev.heure_debut||'—'} → ${ev.heure_fin||'—'}`,`Public : ${(ev.public||[]).join(', ')||'—'}${ev.nombre_personnes?` · ${ev.nombre_personnes} personnes`:''}`,`Ambiance : ${(ev.ambiances||[]).join(' → ')||'—'}`,`Styles : ${(ev.styles||[]).join(', ')||'—'}`,ev.preconisations?`Préconisations : ${ev.preconisations}`:'',ev.styles_a_eviter?`À éviter : ${ev.styles_a_eviter}`:'',`Matériel à apporter : ${(ev.materiel_a_apporter||[]).join(', ')||'—'}`,ev.contact?`Contact : ${ev.contact}${ev.telephone?` · ${ev.telephone}`:''}`:'',ev.notes?`Notes : ${ev.notes}`:''].filter(Boolean).join('\n');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DJ Planner V1.2//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${ev.id}@djplanner.local`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`,`DTSTART:${localICSDate(ev.date,startTime)}`,`DTEND:${localICSDate(endDate,endTime)}`,`SUMMARY:${icsEscape('DJ SET · '+ev.lieu)}`,ev.adresse?`LOCATION:${icsEscape(ev.adresse)}`:'',`DESCRIPTION:${icsEscape(desc)}`,ev.statut==='option'?'STATUS:TENTATIVE':'STATUS:CONFIRMED','BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${icsEscape('DJ demain · '+ev.lieu)}`,'END:VALARM','BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY',`DESCRIPTION:${icsEscape('Départ DJ · '+ev.lieu)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');downloadBlob(ics,'text/calendar;charset=utf-8',`DJ_${ev.date}_${ev.lieu.replace(/[^\wÀ-ÿ-]+/g,'_')}.ics`)}
 
-if('serviceWorker'in navigator){
+if(!window.DJP_RECIPE&&'serviceWorker'in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=2.0-dev4',{updateViaCache:'none'})
+    navigator.serviceWorker.register('./sw.js?v=2.0-dev5',{updateViaCache:'none'})
       .then(reg=>reg.update().catch(()=>{}))
       .catch(()=>{});
   });
-}if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+}if(!window.DJP_RECIPE&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 (async function init(){await openDB();applySettings();resetForm();await renderHome();})();

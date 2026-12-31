@@ -1,5 +1,6 @@
 (function(){
   'use strict';
+  if(window.DJP_RECIPE)return; // No OAuth, remote updates or deletes in local recipe.
 
   const CLIENT_ID="182305051183-88hjgqp76otmefo2n5t4m88vhbq0ts13.apps.googleusercontent.com";
   const CALENDAR_ID="8cf64eee697625f5376667e566b2fd1c1cbb64d3e4520fb64db069326013c66c@group.calendar.google.com";
