@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./styles.css?v=1.4.2">
-<link rel="stylesheet" href="./business-studio.css?v=2.0-dev3">
+<link rel="stylesheet" href="./business-studio.css?v=2.0-dev4">
 </head>
 <body>
   <div id="app">
@@ -222,10 +222,10 @@
           <fieldset>
             <legend>Financier</legend>
             <div class="two-cols">
-              <label>Montant prestation € <input id="cachet" type="number" min="0" step="0.01" inputmode="decimal"></label>
-              <label>Frais déplacement € <input id="frais_deplacement" type="number" min="0" step="0.01" inputmode="decimal"></label>
+              <label>Montant prestation TTC € <input id="cachet" type="number" min="0" step="0.01" inputmode="decimal"></label>
+              <label>Frais déplacement TTC € <input id="frais_deplacement" type="number" min="0" step="0.01" inputmode="decimal"></label>
             </div>
-            <div class="finance-summary"><span>Total prestation</span><strong id="totalPreview">0,00 €</strong></div>
+            <label>TVA (%) · vide si régime inconnu, 0 si franchise confirmée<input id="vat_rate" type="number" min="0" max="100" step="0.01" inputmode="decimal"></label><div class="finance-summary"><span>Total TTC</span><strong id="totalPreview">0,00 €</strong></div><div class="finance-summary"><span>Total HT</span><strong id="htPreview">À déterminer</strong></div><div class="finance-summary"><span>TVA brute</span><strong id="vatPreview">À déterminer</strong></div>
 
             <label>Acompte demandé € <input id="acompte_demande" type="number" min="0" step="0.01" inputmode="decimal"></label>
 
@@ -287,11 +287,11 @@
           <button class="icon-btn finance-year-btn" id="financeNextYear" aria-label="Exercice suivant">›</button>
         </div>
 
-        <div id="financeKpis" class="finance-kpis"></div>
+        <button type="button" class="primary-btn full" data-nav="financial">Pilotage financier avancé · année civile</button><div id="financeKpis" class="finance-kpis"></div>
 
         <div class="settings-card finance-warning">
           <h3>Règle de calcul utilisée</h3>
-          <p>Selon ton choix, les charges ci-dessous sont provisionnées uniquement pour les encaissements dont la prestation a la case <strong>Facture envoyée</strong> cochée.</p>
+          <p>Provisions estimées sur tous les encaissements HT connus, facture envoyée ou non. Les encaissements sans taux TVA renseigné sont exclus des provisions et signalés.</p>
           <p class="muted">Attention : juridiquement, en micro-entreprise, le chiffre d'affaires est en principe pris en compte à l'encaissement. Le montant « encaissé non facturé » est donc affiché séparément et ne doit pas être interprété comme exonéré de charges.</p>
         </div>
 
@@ -363,7 +363,8 @@
         </div>
       </section>
 
-      <section id="view-business" class="view"><button type="button" class="secondary-btn full" data-nav="quotes">Devis & propositions commerciales</button><div id="businessStudioRoot"></div></section>
+      <section id="view-financial" class="view"><button type="button" class="secondary-btn full" data-nav="finance">Retour aux finances historiques</button><div id="financeStudioRoot"></div></section>
+      <section id="view-business" class="view"><button type="button" class="secondary-btn full" data-nav="financial">Pilotage financier avancé</button><button type="button" class="secondary-btn full" data-nav="quotes">Devis & propositions commerciales</button><div id="businessStudioRoot"></div></section>
       <section id="view-quotes" class="view"><button type="button" class="secondary-btn full" data-nav="business">Retour au Business Studio</button><div id="quoteStudioRoot"></div></section>
       <section id="view-more" class="view">
         <h2>Plus</h2>
@@ -407,7 +408,7 @@
         </div>
         <div class="settings-card">
           <h3>Version</h3>
-          <p><strong>DJ Planner V2.0-dev3</strong><br>Business Studio, lot 3 expérimental. Ne pas publier avant recette.</p>
+          <p><strong>DJ Planner V2.0-dev4</strong><br>Business Studio, lot 4 expérimental. Ne pas publier avant recette.</p>
           <p class="muted">DJ Planner reste la source principale. Google Calendar reçoit une copie opérationnelle sans données financières.</p>
         </div>
       </section>
@@ -470,12 +471,14 @@
   <div id="toast" class="toast"></div>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="./google-sync.js?v=1.4.2"></script>
-  <script src="./app.js?v=2.0-dev3"></script>
-  <script src="./business-engine.js?v=2.0-dev3"></script>
-  <script src="./asset-engine.js?v=2.0-dev3"></script>
-  <script src="./quote-engine.js?v=2.0-dev3"></script>
-  <script src="./business-studio.js?v=2.0-dev3"></script>
-  <script src="./asset-studio.js?v=2.0-dev3"></script>
-  <script src="./quote-studio.js?v=2.0-dev3"></script>
+  <script src="./finance-engine.js?v=2.0-dev4"></script>
+  <script src="./app.js?v=2.0-dev4"></script>
+  <script src="./business-engine.js?v=2.0-dev4"></script>
+  <script src="./asset-engine.js?v=2.0-dev4"></script>
+  <script src="./quote-engine.js?v=2.0-dev4"></script>
+  <script src="./business-studio.js?v=2.0-dev4"></script>
+  <script src="./asset-studio.js?v=2.0-dev4"></script>
+  <script src="./quote-studio.js?v=2.0-dev4"></script>
+  <script src="./finance-studio.js?v=2.0-dev4"></script>
 </body>
 </html>

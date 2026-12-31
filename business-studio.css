@@ -1,28 +1,30 @@
 /* Business Studio, styles isolés. */
 #view-business{max-width:1040px;margin:0 auto;width:100%}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-head h2{color:var(--accent)}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-actions>*{flex:1 1 170px}
-:is(#businessStudioRoot,#quoteStudioRoot) details{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:12px}
-:is(#businessStudioRoot,#quoteStudioRoot) summary{cursor:pointer;color:var(--accent);padding:4px}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-range{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:10px}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-range input[type=range]{accent-color:var(--accent);padding:0;min-width:0}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-options label{display:flex;align-items:center;gap:7px}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-options input{width:auto}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-metric{background:var(--panel2);padding:12px;border-radius:10px;display:grid;gap:6px;min-width:0}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-metric strong{font-size:clamp(16px,3vw,24px);color:var(--accent);overflow-wrap:anywhere}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-bar-label{display:flex;justify-content:space-between;margin-top:8px}
-:is(#businessStudioRoot,#quoteStudioRoot) progress{width:100%;accent-color:var(--accent)}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-table{width:100%;border-collapse:collapse;font-size:14px}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-table th,:is(#businessStudioRoot,#quoteStudioRoot) .bs-table td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-table td:last-child,:is(#businessStudioRoot,#quoteStudioRoot) .bs-table th:last-child{text-align:right}
-:is(#businessStudioRoot,#quoteStudioRoot) small{display:block;color:var(--muted);font-size:12px}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-error{color:#ff9797}
-:is(#businessStudioRoot,#quoteStudioRoot) .bs-ok{color:#81d9b1}
-:is(#businessStudioRoot,#quoteStudioRoot) [hidden]{display:none!important}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-head h2{color:var(--accent)}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-actions>*{flex:1 1 170px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) details{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:12px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) summary{cursor:pointer;color:var(--accent);padding:4px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-range{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:10px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-range input[type=range]{accent-color:var(--accent);padding:0;min-width:0}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-options label{display:flex;align-items:center;gap:7px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-options input{width:auto}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-metric{background:var(--panel2);padding:12px;border-radius:10px;display:grid;gap:6px;min-width:0}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-metric strong{font-size:clamp(16px,3vw,24px);color:var(--accent);overflow-wrap:anywhere}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-bar-label{display:flex;justify-content:space-between;margin-top:8px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) progress{width:100%;accent-color:var(--accent)}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-table{width:100%;border-collapse:collapse;font-size:14px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-table th,:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-table td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-table td:last-child,:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-table th:last-child{text-align:right}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) small{display:block;color:var(--muted);font-size:12px}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-error{color:#ff9797}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-ok{color:#81d9b1}
+:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) [hidden]{display:none!important}
 .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media(max-width:420px){:is(#businessStudioRoot,#quoteStudioRoot) .bs-grid{gap:7px}:is(#businessStudioRoot,#quoteStudioRoot) .bs-table{font-size:12px}.bottom-nav button{min-width:0;padding-left:2px;padding-right:2px}}
+@media(max-width:420px){:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-grid{gap:7px}:is(#businessStudioRoot,#quoteStudioRoot,#financeStudioRoot) .bs-table{font-size:12px}.bottom-nav button{min-width:0;padding-left:2px;padding-right:2px}}
 
 #view-quotes{max-width:1040px;margin:0 auto;width:100%}#quoteStudioRoot .qs-check{display:flex;align-items:flex-start;gap:8px;margin:12px 0}#quoteStudioRoot .qs-check input{width:auto;flex-shrink:0}#quoteStudioRoot .bs-table th{vertical-align:top}#quoteStudioRoot textarea{min-height:84px}
+
+#view-financial{max-width:1040px;margin:0 auto;width:100%}

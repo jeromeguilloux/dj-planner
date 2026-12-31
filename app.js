@@ -35,11 +35,11 @@ window.DJPCreateBookingFromQuote=function(payload,existingId=""){
   tr.onerror=()=>{};
   req.onsuccess=()=>{
    try{
-    const all=req.result||[],same=all.find(x=>x.id===payload.id||x.business_quote_id===payload.business_quote_id);
-    if(same){if(same.business_quote_id!==payload.business_quote_id||same.date!==payload.date||same.record_type==="unavailability"||Math.round((num(same.cachet)+num(same.frais_deplacement))*100)!==Math.round((payload.cachet+payload.frais_deplacement)*100)){abort("Une fiche liée existe mais ses données diffèrent : vérification manuelle nécessaire.");return}resultId=same.id;return}
+    const all=req.result||[],compatible=x=>{try{const a=window.DJPFinanceEngine.eventAmounts(x),p=window.DJPFinanceEngine.eventAmounts(payload);return a.ht!==null&&p.ht!==null&&a.ttc===p.ttc&&a.ht===p.ht&&a.rate===p.rate}catch{return false}},same=all.find(x=>x.id===payload.id||x.business_quote_id===payload.business_quote_id);
+    if(same){if(same.business_quote_id!==payload.business_quote_id||same.date!==payload.date||same.record_type==="unavailability"||!compatible(same)){abort("Une fiche liée existe mais ses données diffèrent : vérification manuelle nécessaire.");return}resultId=same.id;return}
     if(existingId){
      const x=all.find(a=>a.id===existingId);
-     if(!x||x.record_type==="unavailability"||x.statut!=="confirmee"||x.date!==payload.date||Math.round((num(x.cachet)+num(x.frais_deplacement))*100)!==Math.round((payload.cachet+payload.frais_deplacement)*100)||x.business_quote_id&&x.business_quote_id!==payload.business_quote_id){abort("Fiche existante non compatible. Aucun montant ni statut ne sera modifié automatiquement.");return}
+     if(!x||x.record_type==="unavailability"||x.statut!=="confirmee"||x.date!==payload.date||!compatible(x)||x.business_quote_id&&x.business_quote_id!==payload.business_quote_id){abort("Fiche existante non compatible. Aucun montant ni statut ne sera modifié automatiquement.");return}
      if(all.some(a=>a.date===payload.date&&isUnavailable(a))){abort("Journée indisponible : vérifie le planning.");return}
      resultId=x.id;return;
     }
@@ -78,24 +78,14 @@ function formatShortDate(iso){if(!iso)return'—';return new Intl.DateTimeFormat
 function monthKeyFromDate(iso){return iso?iso.slice(0,7):''}
 function financeMonthSequence(startYear){const out=[];for(let i=0;i<12;i++){const d=new Date(startYear,4+i,1);out.push({key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,label:new Intl.DateTimeFormat('fr-FR',{month:'short',year:'2-digit'}).format(d)});}return out}
 function paymentEntriesForEvent(ev){
-  if(!isBooking(ev))return[];
-  const entries=[];
-  const invoice=!!ev.facture_envoyee;
-  if(num(ev.acompte_recu)>0){
-    const date=ev.date_acompte_recu||ev.date_reglement||'';
-    entries.push({eventId:ev.id,date,undated:!date,lieu:ev.lieu||'Prestation',nature:'Acompte',amount:num(ev.acompte_recu),invoice,mode:ev.mode_reglement||''});
-  }
-  if(num(ev.solde_recu)>0){
-    const date=ev.date_solde_recu||ev.date_reglement||'';
-    entries.push({eventId:ev.id,date,undated:!date,lieu:ev.lieu||'Prestation',nature:'Solde',amount:num(ev.solde_recu),invoice,mode:ev.mode_reglement||''});
-  }
-  return entries;
+ if(!isBooking(ev))return[];
+ const F=window.DJPFinanceEngine;let a;try{a=F.eventAmounts(ev)}catch{a=F.eventAmounts({...ev,vat_rate:null})}
+ return F.payments(ev,a).map(p=>({eventId:ev.id,date:p.date,undated:!p.date,lieu:ev.lieu||'Prestation',nature:p.kind,amount:p.ttc/100,ht:p.ht===null?null:p.ht/100,vat:p.vat===null?null:p.vat/100,invoice:!!ev.facture_envoyee,mode:ev.mode_reglement||''}));
 }
 function financeCalc(entry){
-  const s=loadFinanceSettings(),base=entry.invoice?num(entry.amount):0;
-  const social=base*num(s.socialRate)/100,tax=base*num(s.taxRate)/100,cfp=base*num(s.cfpRate)/100;
-  const charges=social+tax+cfp;
-  return{...entry,social,tax,cfp,charges,after:num(entry.amount)-charges};
+ const s=loadFinanceSettings(),base=entry.ht??0;
+ const social=base*num(s.socialRate)/100,tax=base*num(s.taxRate)/100,cfp=base*num(s.cfpRate)/100,charges=social+tax+cfp;
+ return {...entry,social,tax,cfp,charges,after:entry.ht===null?0:base-charges};
 }
 
 function formatMoneyCompact(value){
@@ -170,21 +160,21 @@ qsa('.preset').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.pres
 
 function updateDuration(){$('durationPreview').textContent=duration($('heure_debut').value,$('heure_fin').value)||'—'}
 $('heure_debut').addEventListener('input',updateDuration);$('heure_fin').addEventListener('input',updateDuration);
-function updateFinancePreview(){const tmp={cachet:$('cachet').value,frais_deplacement:$('frais_deplacement').value,acompte_recu:$('acompte_recu').value,solde_recu:$('solde_recu').value};const f=calcFinance(tmp);$('totalPreview').textContent=money(f.total);$('restePreview').textContent=money(f.reste);$('paymentPreview').textContent=paymentLabel(f.paiement);}
-['cachet','frais_deplacement','acompte_recu','solde_recu'].forEach(id=>$(id).addEventListener('input',updateFinancePreview));
+function updateFinancePreview(){const tmp={cachet:$('cachet').value,frais_deplacement:$('frais_deplacement').value,vat_rate:$('vat_rate').value===''?null:Number($('vat_rate').value),acompte_recu:$('acompte_recu').value,solde_recu:$('solde_recu').value};const f=calcFinance(tmp);$('totalPreview').textContent=money(f.total);try{const a=window.DJPFinanceEngine.eventAmounts(tmp);$('htPreview').textContent=a.ht===null?'À déterminer':money(a.ht/100);$('vatPreview').textContent=a.vat===null?'À déterminer':money(a.vat/100)}catch{$('htPreview').textContent='Taux invalide';$('vatPreview').textContent='—'}$('restePreview').textContent=money(f.reste);$('paymentPreview').textContent=paymentLabel(f.paiement);}
+['cachet','frais_deplacement','acompte_recu','solde_recu','vat_rate'].forEach(id=>$(id).addEventListener('input',updateFinancePreview));
 
-function resetForm(date=isoToday()){$('eventForm').reset();$('eventId').value='';$('date').value=date;$('statut').value='confirmee';['cachet','frais_deplacement','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','date_reglement'].forEach(id=>{if($(id))$(id).value=''});$('mode_reglement').value='';$('facture_envoyee').checked=false;$('formMode').textContent='NOUVELLE PRESTATION';$('formTitle').textContent='Créer';$('deleteEvent').classList.add('hidden');clearSelections();updateDuration();updateFinancePreview();}
+function resetForm(date=isoToday()){$('eventForm').reset();$('eventId').value='';$('date').value=date;$('statut').value='confirmee';['cachet','frais_deplacement','vat_rate','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','date_reglement'].forEach(id=>{if($(id))$(id).value=''});$('mode_reglement').value='';$('facture_envoyee').checked=false;$('formMode').textContent='NOUVELLE PRESTATION';$('formTitle').textContent='Créer';$('deleteEvent').classList.add('hidden');clearSelections();updateDuration();updateFinancePreview();}
 $('cancelEdit').addEventListener('click',()=>nav('planning'));
 function setField(id,value){if($(id))$(id).value=value??''}
-function fillForm(ev){const fields=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','nombre_personnes','preconisations','styles_a_eviter','cachet','frais_deplacement','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','mode_reglement','date_reglement','notes','statut'];fields.forEach(f=>setField(f,ev[f]));$('facture_envoyee').checked=!!ev.facture_envoyee;Object.keys(selected).forEach(k=>selected[k]=Array.isArray(ev[k])?[...ev[k]]:[]);currentPack=ev.materiel_pack||'';currentFurniture=Array.isArray(ev.mobilier_pack)?[...ev.mobilier_pack]:[];syncChips();updateDuration();updateFinancePreview();}
+function fillForm(ev){const fields=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','nombre_personnes','preconisations','styles_a_eviter','cachet','frais_deplacement','vat_rate','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','mode_reglement','date_reglement','notes','statut'];fields.forEach(f=>setField(f,ev[f]));$('facture_envoyee').checked=!!ev.facture_envoyee;Object.keys(selected).forEach(k=>selected[k]=Array.isArray(ev[k])?[...ev[k]]:[]);currentPack=ev.materiel_pack||'';currentFurniture=Array.isArray(ev.mobilier_pack)?[...ev.mobilier_pack]:[];syncChips();updateDuration();updateFinancePreview();}
 async function editEvent(id){const ev=await getEvent(id);if(!ev)return;resetForm(ev.date);$('eventId').value=ev.id;fillForm(ev);$('formMode').textContent='MODIFIER LA PRESTATION';$('formTitle').textContent=ev.lieu||'Prestation';$('deleteEvent').classList.remove('hidden');nav('form');}
 async function duplicateEvent(id){const ev=await getEvent(id);if(!ev)return;resetForm('');nav('form');fillForm(ev);$('eventId').value='';$('date').value='';$('statut').value='option';$('acompte_recu').value='';$('date_acompte_recu').value='';$('solde_recu').value='';$('date_solde_recu').value='';$('date_reglement').value='';$('facture_envoyee').checked=false;updateFinancePreview();$('formMode').textContent='DUPLIQUER LA PRESTATION';$('formTitle').textContent=ev.lieu||'Prestation';$('deleteEvent').classList.add('hidden');setTimeout(()=>$('date').focus(),150);showToast('Copie prête : choisis la nouvelle date');}
 
-$('eventForm').addEventListener('submit',async e=>{e.preventDefault();const acompteRecu=num($('acompte_recu').value),soldeRecu=num($('solde_recu').value);if(acompteRecu>0&&!$('date_acompte_recu').value){alert("Indique la date d'encaissement de l'acompte pour l'intégrer correctement à la trésorerie.");$('date_acompte_recu').focus();return;}if(soldeRecu>0&&!$('date_solde_recu').value){alert("Indique la date d'encaissement du solde pour l'intégrer correctement à la trésorerie.");$('date_solde_recu').focus();return;}const id=$('eventId').value||uid(),date=$('date').value;const all=await getAllEvents();const blocked=all.find(x=>x.date===date&&x.id!==id&&isUnavailable(x));if(blocked){alert(`Cette journée est verrouillée comme indisponible${blocked.unavailability_reason?` (${blocked.unavailability_reason})`:''}. Déverrouille-la d'abord depuis le Planning.`);return;}const conflict=all.find(x=>x.date===date&&x.id!==id&&activeBooking(x));if(conflict&&!confirm(`Une prestation existe déjà ce jour : ${conflict.lieu}. Ajouter quand même ?`))return;const ev={id,date,record_type:'booking',lieu:$('lieu').value.trim(),adresse:$('adresse').value.trim(),contact:$('contact').value.trim(),telephone:$('telephone').value.trim(),heure_arrivee:$('heure_arrivee').value,heure_debut:$('heure_debut').value,heure_fin:$('heure_fin').value,duree:duration($('heure_debut').value,$('heure_fin').value),public:selected.public,nombre_personnes:num($('nombre_personnes').value),ambiances:selected.ambiances,styles:selected.styles,preconisations:$('preconisations').value.trim(),styles_a_eviter:$('styles_a_eviter').value.trim(),materiel_pack:currentPack,mobilier_pack:[...currentFurniture],materiel_sur_place:selected.materiel_sur_place,materiel_a_apporter:selected.materiel_a_apporter,preparation:selected.preparation,notes:$('notes').value.trim(),statut:$('statut').value,cachet:num($('cachet').value),frais_deplacement:num($('frais_deplacement').value),acompte_demande:num($('acompte_demande').value),acompte_recu:acompteRecu,date_acompte_recu:$('date_acompte_recu').value,
+$('eventForm').addEventListener('submit',async e=>{e.preventDefault();const acompteRecu=num($('acompte_recu').value),soldeRecu=num($('solde_recu').value);if(acompteRecu>0&&!$('date_acompte_recu').value){alert("Indique la date d'encaissement de l'acompte pour l'intégrer correctement à la trésorerie.");$('date_acompte_recu').focus();return;}if(soldeRecu>0&&!$('date_solde_recu').value){alert("Indique la date d'encaissement du solde pour l'intégrer correctement à la trésorerie.");$('date_solde_recu').focus();return;}const id=$('eventId').value||uid(),date=$('date').value;const all=await getAllEvents();const blocked=all.find(x=>x.date===date&&x.id!==id&&isUnavailable(x));if(blocked){alert(`Cette journée est verrouillée comme indisponible${blocked.unavailability_reason?` (${blocked.unavailability_reason})`:''}. Déverrouille-la d'abord depuis le Planning.`);return;}const conflict=all.find(x=>x.date===date&&x.id!==id&&activeBooking(x));if(conflict&&!confirm(`Une prestation existe déjà ce jour : ${conflict.lieu}. Ajouter quand même ?`))return;const ev={id,date,record_type:'booking',lieu:$('lieu').value.trim(),adresse:$('adresse').value.trim(),contact:$('contact').value.trim(),telephone:$('telephone').value.trim(),heure_arrivee:$('heure_arrivee').value,heure_debut:$('heure_debut').value,heure_fin:$('heure_fin').value,duree:duration($('heure_debut').value,$('heure_fin').value),public:selected.public,nombre_personnes:num($('nombre_personnes').value),ambiances:selected.ambiances,styles:selected.styles,preconisations:$('preconisations').value.trim(),styles_a_eviter:$('styles_a_eviter').value.trim(),materiel_pack:currentPack,mobilier_pack:[...currentFurniture],materiel_sur_place:selected.materiel_sur_place,materiel_a_apporter:selected.materiel_a_apporter,preparation:selected.preparation,notes:$('notes').value.trim(),statut:$('statut').value,cachet:num($('cachet').value),frais_deplacement:num($('frais_deplacement').value),vat_rate:$('vat_rate').value===''?null:Number($('vat_rate').value),acompte_demande:num($('acompte_demande').value),acompte_recu:acompteRecu,date_acompte_recu:$('date_acompte_recu').value,
 solde_recu:soldeRecu,date_solde_recu:$('date_solde_recu').value,
 mode_reglement:$('mode_reglement').value,
 date_reglement:$('date_solde_recu').value||$('date_acompte_recu').value||$('date_reglement').value,
-facture_envoyee:$('facture_envoyee').checked,jourj_material_done:[],jourj_preparation_done:[],updated_at:new Date().toISOString()};const previous=$('eventId').value?await getEvent(id):null;if(previous){ev.jourj_material_done=previous.jourj_material_done||[];ev.jourj_preparation_done=previous.jourj_preparation_done||[];if(previous.business_quote_id){ev.business_quote_id=previous.business_quote_id;ev.business_quote_number=previous.business_quote_number;}}Object.assign(ev,calcFinance(ev));const prepared=window.DJGoogleSync?DJGoogleSync.prepareForLocalSave(ev,previous):ev;await saveEvent(prepared);const synced=await syncSavedRecordIfPossible(prepared);showToast(window.DJGoogleSync?.isConnected()&&synced.google_sync_status==='synced'?'Prestation enregistrée · Google synchronisé':'Prestation enregistrée');resetForm();await showDetail(id);});
+facture_envoyee:$('facture_envoyee').checked,jourj_material_done:[],jourj_preparation_done:[],updated_at:new Date().toISOString()};const previous=$('eventId').value?await getEvent(id):null;if(previous){ev.jourj_material_done=previous.jourj_material_done||[];ev.jourj_preparation_done=previous.jourj_preparation_done||[];if(previous.business_quote_id){const changed=ev.cachet!==num(previous.cachet)||ev.frais_deplacement!==num(previous.frais_deplacement)||ev.vat_rate!==(previous.vat_rate??null);if(changed){alert('Les montants et la TVA de cette réservation issue d’un devis sont figés. Une correction contractuelle doit être traitée séparément.');return}ev.business_quote_id=previous.business_quote_id;ev.business_quote_number=previous.business_quote_number;ev.quote_ht_cents=previous.quote_ht_cents;ev.quote_vat_cents=previous.quote_vat_cents;}}try{window.DJPFinanceEngine.eventAmounts(ev)}catch(err){alert(err.message);return}Object.assign(ev,calcFinance(ev));const prepared=window.DJGoogleSync?DJGoogleSync.prepareForLocalSave(ev,previous):ev;await saveEvent(prepared);const synced=await syncSavedRecordIfPossible(prepared);showToast(window.DJGoogleSync?.isConnected()&&synced.google_sync_status==='synced'?'Prestation enregistrée · Google synchronisé':'Prestation enregistrée');resetForm();await showDetail(id);});
 $('deleteEvent').addEventListener('click',async()=>{const id=$('eventId').value;if(!id)return;if(confirm('Supprimer définitivement cette prestation ?')){const ev=await getEvent(id);await queueRemoteDeleteForLocalRemoval(ev);await removeEvent(id);resetForm();showToast(ev?.google_event_id?'Prestation supprimée · suppression Google programmée':'Prestation supprimée');nav('planning')}});
 
 function eventCard(ev){const d=dateFromISO(ev.date),day=new Intl.DateTimeFormat('fr-FR',{day:'2-digit'}).format(d),mon=new Intl.DateTimeFormat('fr-FR',{month:'short'}).format(d);return`<button class="event-card" data-open="${ev.id}"><div class="event-date"><strong>${day}</strong>${mon}</div><div><div class="event-title">${escapeHTML(ev.lieu)}</div><div class="event-meta">${escapeHTML(ev.heure_debut||'—')} → ${escapeHTML(ev.heure_fin||'—')} · ${escapeHTML((ev.ambiances||[]).slice(0,2).join(' · ')||'Sans ambiance')}</div></div><i class="status ${ev.statut}"></i></button>`}
@@ -317,16 +307,16 @@ async function renderFinance(){
   const entries=allPayments.filter(x=>x.date&&x.date>=bounds.start&&x.date<=bounds.end).sort((a,b)=>a.date.localeCompare(b.date));
   const total=entries.reduce((a,x)=>a+x.amount,0);
   const invoiced=entries.filter(x=>x.invoice).reduce((a,x)=>a+x.amount,0);
-  const nonInvoiced=total-invoiced;
+  const nonInvoiced=total-invoiced,unknown=entries.filter(x=>x.ht===null).reduce((a,x)=>a+x.amount,0),vat=entries.reduce((a,x)=>a+(x.vat??0),0),ht=entries.reduce((a,x)=>a+(x.ht??0),0);
   const charges=entries.reduce((a,x)=>a+x.charges,0);
   const after=entries.reduce((a,x)=>a+x.after,0);
 
   $('financeKpis').innerHTML=`
     <div class="finance-kpi"><span>Total encaissé</span><strong>${money(total)}</strong><em>Acompte + solde</em></div>
-    <div class="finance-kpi"><span>Encaissé facturé</span><strong>${money(invoiced)}</strong><em>Base de provision affichée</em></div>
-    <div class="finance-kpi"><span>Encaissé non facturé</span><strong>${money(nonInvoiced)}</strong><em>Charges non calculées selon ton filtre</em></div>
-    <div class="finance-kpi"><span>Charges provisionnées</span><strong>${money(charges)}</strong><em>${totalFinanceRate().toFixed(2).replace('.',',')} % sur le facturé encaissé</em></div>
-    <div class="finance-kpi wide"><span>Disponible après provisions affichées</span><strong>${money(after)}</strong><em>Encaissements − provisions calculées</em></div>`;
+    <div class="finance-kpi"><span>Encaissé facturé</span><strong>${money(invoiced)}</strong><em>Indicateur documentaire</em></div>
+    <div class="finance-kpi"><span>Encaissé non facturé</span><strong>${money(nonInvoiced)}</strong><em>Inclus dans les provisions si TVA connue</em></div>
+    <div class="finance-kpi"><span>Charges provisionnées</span><strong>${money(charges)}</strong><em>${totalFinanceRate().toFixed(2).replace('.',',')} % sur le HT encaissé connu</em></div>
+    <div class="finance-kpi"><span>HT encaissé connu</span><strong>${money(ht)}</strong></div><div class="finance-kpi"><span>TVA brute estimée</span><strong>${money(vat)}</strong></div><div class="finance-kpi"><span>TTC sans taux renseigné</span><strong>${money(unknown)}</strong><em>Exclu des provisions</em></div><div class="finance-kpi wide"><span>Après TVA et provisions · part connue</span><strong>${money(after)}</strong><em>Hors charges d’exploitation</em></div>`;
   const undatedTotal=undated.reduce((a,x)=>a+x.amount,0);
   $('financeUndatedNotice').classList.toggle('hidden',undated.length===0);
   $('financeUndatedText').textContent=undated.length?`${undated.length} encaissement(s), soit ${money(undatedTotal)}, n'ont pas de date d'encaissement précise.`:'';
@@ -355,8 +345,8 @@ async function renderFinance(){
     <td>${escapeHTML(x.nature)}</td>
     <td>${money(x.amount)}</td>
     <td class="${x.invoice?'invoice-yes':'invoice-no'}">${x.invoice?'Oui':'Non'}</td>
-    <td>${money(x.charges)}</td>
-    <td>${money(x.after)}</td>
+    <td>${x.ht===null?'À déterminer':money(x.charges)}</td>
+    <td>${x.ht===null?'À déterminer':money(x.after)}</td>
   </tr>`).join(''):`<tr><td colspan="7" class="finance-empty">Aucun encaissement sur cette période.</td></tr>`;
 
   window.__financeEntries=entries;
@@ -379,11 +369,11 @@ $('saveFinanceRatesBtn').addEventListener('click',()=>{
 });
 $('financeCsvBtn').addEventListener('click',()=>{
   const rows=window.__financeEntries||[];
-  const header=['Date','Prestation','Nature','Encaisse','Facture_envoyee','Cotisations_sociales','Versement_liberatoire','CFP','Charges_total','Apres_provisions'];
+  const header=['Date','Prestation','Nature','Encaisse_TTC','Facture_envoyee','Encaisse_HT','TVA_brute','Cotisations_sociales','Versement_liberatoire','CFP','Charges_total','Apres_provisions'];
   const esc=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   const csv='\ufeff'+[header.join(';'),...rows.map(x=>[
-    x.date,x.lieu,x.nature,x.amount.toFixed(2),x.invoice?'Oui':'Non',
-    x.social.toFixed(2),x.tax.toFixed(2),x.cfp.toFixed(2),x.charges.toFixed(2),x.after.toFixed(2)
+    x.date,x.lieu,x.nature,x.amount.toFixed(2),x.invoice?'Oui':'Non',x.ht===null?'':x.ht.toFixed(2),x.vat===null?'':x.vat.toFixed(2),
+    ...[x.social,x.tax,x.cfp,x.charges,x.after].map(v=>x.ht===null?'':v.toFixed(2))
   ].map(esc).join(';'))].join('\n');
   downloadBlob(csv,'text/csv;charset=utf-8',`DJPlanner_Finances_${financeSeasonYear}-${financeSeasonYear+1}.csv`);
 });
@@ -490,9 +480,9 @@ $('googleSyncNowBtn').addEventListener('click',async()=>{
 
 
 function downloadBlob(content,type,name){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('backupBtn').addEventListener('click',async()=>{const events=await getAllRaw(),payload={app:'DJ Planner',version:'2.0-dev3',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events,business_studio:window.DJPBusinessBackup?.()};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
+$('backupBtn').addEventListener('click',async()=>{const events=await getAllRaw(),payload={app:'DJ Planner',version:'2.0-dev4',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events,business_studio:window.DJPBusinessBackup?.()};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
 $('restoreInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.events))throw new Error('Format incorrect');if(!confirm(`Restaurer ${data.events.length} prestation(s) ? Les éléments ayant le même identifiant seront remplacés.`))return;for(const ev of data.events)await saveEvent(normalizeEvent(ev));if(data.settings?.djName)saveSettings(data.settings);if(data.finance_settings)saveFinanceSettings(data.finance_settings);showToast('Sauvegarde restaurée');renderMore()}catch(err){alert('Ce fichier ne semble pas être une sauvegarde DJ Planner valide.')}e.target.value=''});
-$('csvBtn').addEventListener('click',async()=>{const all=(await getAllEvents()).filter(isBooking),cols=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','duree','public','nombre_personnes','ambiances','styles','preconisations','styles_a_eviter','materiel_pack','mobilier_pack','materiel_sur_place','materiel_a_apporter','preparation','statut','cachet','frais_deplacement','total','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','reste','paiement','mode_reglement','date_reglement','facture_envoyee','notes'],esc=v=>`"${String(Array.isArray(v)?v.join(' | '):(v??'')).replace(/"/g,'""')}"`,csv='\ufeff'+[cols.join(';'),...all.map(ev=>cols.map(c=>esc(ev[c])).join(';'))].join('\n');downloadBlob(csv,'text/csv;charset=utf-8',`DJPlanner_Export_${isoToday()}.csv`)});
+$('csvBtn').addEventListener('click',async()=>{const all=(await getAllEvents()).filter(isBooking),cols=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','duree','public','nombre_personnes','ambiances','styles','preconisations','styles_a_eviter','materiel_pack','mobilier_pack','materiel_sur_place','materiel_a_apporter','preparation','statut','cachet','frais_deplacement','vat_rate','total','quote_ht_cents','quote_vat_cents','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','reste','paiement','mode_reglement','date_reglement','facture_envoyee','notes'],esc=v=>`"${String(Array.isArray(v)?v.join(' | '):(v??'')).replace(/"/g,'""')}"`,csv='\ufeff'+[cols.join(';'),...all.map(ev=>cols.map(c=>esc(ev[c])).join(';'))].join('\n');downloadBlob(csv,'text/csv;charset=utf-8',`DJPlanner_Export_${isoToday()}.csv`)});
 
 function icsEscape(s=''){return String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
 function localICSDate(date,time){const t=time||'00:00';return date.replace(/-/g,'')+'T'+t.replace(':','')+'00'}
@@ -501,7 +491,7 @@ function downloadICS(ev){const startTime=ev.heure_arrivee||ev.heure_debut||'00:0
 
 if('serviceWorker'in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=2.0-dev3',{updateViaCache:'none'})
+    navigator.serviceWorker.register('./sw.js?v=2.0-dev4',{updateViaCache:'none'})
       .then(reg=>reg.update().catch(()=>{}))
       .catch(()=>{});
   });
