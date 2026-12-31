@@ -1,12 +1,14 @@
-const CACHE='dj-planner-v2-dev1';
+const CACHE='dj-planner-v2-dev2';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=1.4.2',
-  './app.js?v=2.0-dev1',
-  './business-engine.js?v=2.0-dev1',
-  './business-studio.js?v=2.0-dev1',
-  './business-studio.css?v=2.0-dev1',
+  './app.js?v=2.0-dev2',
+  './business-engine.js?v=2.0-dev2',
+  './asset-engine.js?v=2.0-dev2',
+  './asset-studio.js?v=2.0-dev2',
+  './business-studio.js?v=2.0-dev2',
+  './business-studio.css?v=2.0-dev2',
   './google-sync.js?v=1.4.2',
   './manifest.webmanifest?v=1.4.2',
   './icons/icon-192.png',
