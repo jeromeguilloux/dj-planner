@@ -440,6 +440,7 @@ async function renderMore(){applySettings();await refreshGoogleSyncUI();const al
 $('saveSettingsBtn').addEventListener('click',()=>{const name=$('djNameInput').value.trim()||'DJ';saveSettings({djName:name});showToast('Nom enregistré')});
 
 $('googleConnectBtn').addEventListener('click',async()=>{
+  if(restoreLocked()){alert('Termine la restauration avant de connecter Google.');return}
   const sync=window.DJGoogleSync;
   if(!sync){alert('Le module Google Calendar n’est pas disponible. Recharge l’application.');return;}
   $('googleConnectBtn').disabled=true;
@@ -462,6 +463,7 @@ $('googleConnectBtn').addEventListener('click',async()=>{
 });
 
 $('googleSyncNowBtn').addEventListener('click',async()=>{
+  if(restoreLocked()){alert('Termine la restauration avant de synchroniser Google.');return}
   const sync=window.DJGoogleSync;
   if(!sync?.isConnected()){alert('Reconnecte Google Calendar avant de synchroniser.');return;}
   $('googleSyncNowBtn').disabled=true;

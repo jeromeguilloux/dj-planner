@@ -10,7 +10,7 @@
  const mode=()=>window.DJP_RECIPE?"recette":"production";
  let incoming=null,safety=false,busy=false;
  const labels={settings:"Réglages généraux",finance_settings:"Taux financiers historiques",business_studio:"Business Studio (référentiel, simulations, matériel, devis, analyses)"};
- function readRaw(k){const raw=localStorage.getItem(k);return raw===null?null:JSON.parse(raw)}
+ function readRaw(k){const raw=localStorage.getItem(k);if(raw===null)return null;const v=JSON.parse(raw);if(v===null)throw Error("Section locale vide ou invalide : "+k);return v}
  async function current(){return {events:await getAllRaw(),...Object.fromEntries(Object.entries(keys).map(([k,v])=>[k,readRaw(v)]))}}
  async function exportAll(suffix=""){
   const c=await current(),payload={app:"DJ Planner",version:"2.0-dev5",format_version:2,source_mode:mode(),exported_at:time(),...c};
@@ -80,6 +80,7 @@
    await complete(j);status("Restauration vérifiée. Rechargement de l'application.");location.reload();
   })}catch(e){if(pending()){showRecovery();status(e.message+" Journal conservé.",true)}else status(e.message,true)}finally{busy=false;setControls()}
  }
+ $("backupRawBtn").onclick=async()=>{if(busy)return;try{guard();const raw={app:"DJ Planner — secours brut, non restaurable automatiquement",source_mode:mode(),exported_at:time(),events:await getAllRaw(),raw_sections:Object.fromEntries([...Object.values(keys),journalKey,"djPlannerGoogleDeleteQueueV14"].map(k=>[k,localStorage.getItem(k)]))};downloadBlob(JSON.stringify(raw,null,2),"application/json","DJPlanner_SECOURS_BRUT_PRIVE_"+time().replace(/[:.]/g,"-")+".json");showToast("Copie brute privée créée")}catch(e){alert(e.message)}finally{busy=false;setControls()}};
  button.onclick=async()=>{if(busy)return;try{guard();await exportAll();showToast("Sauvegarde complète créée")}catch(e){alert("Sauvegarde non créée : "+e.message)}finally{busy=false;setControls()}};
  input.onchange=async e=>{if(busy)return;try{guard();if(pending())throw Error("Restauration en attente");const f=e.target.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("Fichier trop volumineux (20 Mo maximum)");incoming=K.parse(JSON.parse(await f.text()),V(),window.DJP_RECIPE);safety=false;await preview()}catch(e){incoming=null;root.innerHTML="";alert("Fichier non restauré : "+e.message)}finally{e.target.value="";busy=false;setControls()}};
  window.DJPBackupOpen=()=>{nav("more");input.scrollIntoView({block:"center"});input.click()};

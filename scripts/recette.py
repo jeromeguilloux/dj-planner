@@ -5,8 +5,10 @@ from pathlib import Path
 import webbrowser
 import threading
 import os
+from urllib.parse import urlsplit, unquote
 ROOT = Path(__file__).resolve().parents[1]
 HOST, PORT = "127.0.0.1", 8765
+ALLOWED = {"/", "/index.html", "/styles.css", "/business-studio.css", "/manifest.webmanifest", "/app.js", "/google-sync.js", "/recipe-mode.js", "/business-engine.js", "/business-studio.js", "/asset-engine.js", "/asset-studio.js", "/quote-engine.js", "/quote-studio.js", "/finance-engine.js", "/finance-studio.js", "/backup-engine.js", "/backup-studio.js", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"}
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -19,11 +21,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
+    def allowed(self):
+        if unquote(urlsplit(self.path).path) not in ALLOWED:
+            self.send_error(403, "Only application assets are served")
+            return False
+        return True
     def do_GET(self):
-        if self.path.split("?",1)[0].endswith(".json"):
-            self.send_error(403, "Private JSON is never served")
-            return
-        super().do_GET()
+        if self.allowed(): super().do_GET()
+    def do_HEAD(self):
+        if self.allowed(): super().do_HEAD()
 if __name__ == "__main__":
     os.chdir(ROOT)
     try:
