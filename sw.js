@@ -1,9 +1,12 @@
-const CACHE='dj-planner-v1-4-2';
+const CACHE='dj-planner-v2-dev1';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=1.4.2',
-  './app.js?v=1.4.2',
+  './app.js?v=2.0-dev1',
+  './business-engine.js?v=2.0-dev1',
+  './business-studio.js?v=2.0-dev1',
+  './business-studio.css?v=2.0-dev1',
   './google-sync.js?v=1.4.2',
   './manifest.webmanifest?v=1.4.2',
   './icons/icon-192.png',
@@ -22,7 +25,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil(
     caches.keys()
-      .then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
+      .then(keys=>Promise.all(keys.filter(k=>k.startsWith('dj-planner-')&&k!==CACHE).map(k=>caches.delete(k))))
       .then(()=>self.clients.claim())
   );
 });
@@ -40,6 +43,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith(
       fetch(new Request(event.request,{cache:'no-store'}))
         .then(response=>{
+          if(!response.ok)return response;
           const copy=response.clone();
           caches.open(CACHE).then(cache=>cache.put(event.request,copy));
           return response;
@@ -52,7 +56,8 @@ self.addEventListener('fetch',event=>{
   event.respondWith(
     caches.match(event.request).then(cached=>
       cached || fetch(event.request).then(response=>{
-        const copy=response.clone();
+        if(!response.ok)return response;
+          const copy=response.clone();
         caches.open(CACHE).then(cache=>cache.put(event.request,copy));
         return response;
       })

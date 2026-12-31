@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./styles.css?v=1.4.2">
+<link rel="stylesheet" href="./business-studio.css?v=2.0-dev1">
 </head>
 <body>
   <div id="app">
@@ -362,6 +363,7 @@
         </div>
       </section>
 
+      <section id="view-business" class="view"><div id="businessStudioRoot"></div></section>
       <section id="view-more" class="view">
         <h2>Plus</h2>
         <div class="settings-card">
@@ -403,7 +405,7 @@
         </div>
         <div class="settings-card">
           <h3>Version</h3>
-          <p><strong>DJ Planner V1.4.2</strong><br>Direction musicale corrigée + matériel fourni sur place enrichi.</p>
+          <p><strong>DJ Planner V2.0-dev1</strong><br>Business Studio, lot 1 expérimental. Ne pas publier avant recette.</p>
           <p class="muted">DJ Planner reste la source principale. Google Calendar reçoit une copie opérationnelle sans données financières.</p>
         </div>
       </section>
@@ -413,6 +415,7 @@
       <button data-nav="home" class="active"><span>⌂</span>Accueil</button>
       <button data-nav="planning"><span>▦</span>Planning</button>
       <button data-nav="form" class="add-nav"><span>＋</span>Ajouter</button>
+      <button data-nav="business"><span>€</span>Business</button>
       <button data-nav="more"><span>•••</span>Plus</button>
     </nav>
   </div>
@@ -465,6 +468,8 @@
   <div id="toast" class="toast"></div>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="./google-sync.js?v=1.4.2"></script>
-  <script src="./app.js?v=1.4.2"></script>
+  <script src="./app.js?v=2.0-dev1"></script>
+  <script src="./business-engine.js?v=2.0-dev1"></script>
+  <script src="./business-studio.js?v=2.0-dev1"></script>
 </body>
 </html>
