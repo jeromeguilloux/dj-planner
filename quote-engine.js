@@ -9,9 +9,9 @@ window.DJPQuoteEngine=(function quoteEngine(){
  const cents=(x,label)=>{if(!Number.isSafeInteger(x)||x<0)throw Error(label+" invalide");return x};
  const states=["draft","issued","sent","negotiating","accepted","refused","expired","cancelled","superseded"];
  const transitions={issued:["sent","negotiating","accepted","refused","expired","cancelled"],sent:["negotiating","accepted","refused","expired","cancelled"],negotiating:["sent","accepted","refused","expired","cancelled"]};
- const empty=()=>({version:1,seller:{series:"",brand:"",legalName:"",address:"",siret:"",email:"",phone:"",vatMode:"",vatId:"",vatNotice:"",paymentTerms:"",cancellationTerms:"",extensionTerms:"",technicalTerms:"",consumerTerms:"",legalChecked:false},quotes:[]});
+ const empty=()=>({version:1,seller:{series:"",brand:"",logoData:"",legalName:"",address:"",siret:"",email:"",phone:"",vatMode:"",vatId:"",vatNotice:"",paymentTerms:"",cancellationTerms:"",extensionTerms:"",technicalTerms:"",consumerTerms:"",legalChecked:false},quotes:[]});
  function seller(x={}){
-  const out={};for(const k of Object.keys(empty().seller))out[k]=k==="legalChecked"?x[k]===true:clean(x[k]);return out;
+  const out={};for(const k of Object.keys(empty().seller))out[k]=k==="legalChecked"?x[k]===true:clean(x[k]);if(out.logoData&&(out.logoData.length>205000||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(out.logoData)))throw Error("Logo invalide ou trop volumineux (150 Ko maximum)");return out;
  }
  function meta(x={}){
   const out={};for(const k of ["eventId","title","client","date","venue","pax","email","phone","clientAddress","clientType","start","end","arrival","validUntil","notes"])out[k]=clean(x[k]);return out;
@@ -26,6 +26,7 @@ window.DJPQuoteEngine=(function quoteEngine(){
   if(lines.reduce((s,l)=>s+l.amountCents,0)-out.discountCents!==out.htCents||Math.round(out.htCents*out.vatRate/100)!==out.vatCents||out.htCents+out.vatCents!==out.ttcCents||out.depositCents+out.balanceCents!==out.ttcCents)throw Error("Totaux commerciaux incohérents");
   return out;
  }
+ function recipientKey(m){return [m.client,m.clientAddress,m.email,m.date,m.venue,m.title].map(norm).join("|")}
  function groupKey(m){return m.eventId?"event:"+m.eventId:"manual:"+[m.date,m.title,m.venue,m.client].map(norm).join("|")}
  function validateIssue(q,s,day){
   if(!isDate(day)||!isDate(q.meta.date)||!isDate(q.meta.validUntil)||q.meta.validUntil<day||q.meta.date<day||q.meta.validUntil>q.meta.date)throw Error("Dates de prestation et de validité incohérentes");
@@ -101,5 +102,5 @@ window.DJPQuoteEngine=(function quoteEngine(){
   return {id:"quote_"+q.id,date:q.meta.date,record_type:"booking",lieu:q.meta.title,adresse:q.meta.venue,contact:q.meta.client,telephone:q.meta.phone,heure_arrivee:q.meta.arrival,heure_debut:q.meta.start,heure_fin:q.meta.end,nombre_personnes:Number(q.meta.pax)||0,statut:"confirmee",cachet:(q.public.htCents-travel)/100,frais_deplacement:travel/100,acompte_demande:q.public.depositCents/100,acompte_recu:0,solde_recu:0,date_acompte_recu:"",date_solde_recu:"",facture_envoyee:false,notes:"Devis "+q.number+" accepté. Matériel et checklist à confirmer : "+q.public.lines.filter(l=>!["DJ01","MAJ","TRAVEL"].includes(l.code)).map(l=>l.label).join(" · "),materiel_pack:"",materiel_a_apporter:[],materiel_sur_place:[],business_quote_id:q.id,business_quote_number:q.number};
  }
  function publicQuote(q){return {number:q.number,revision:q.revision,issuedOn:q.issuedOn,seller:q.seller?Object.fromEntries(Object.entries(q.seller).filter(([k])=>!["legalChecked","series"].includes(k))):null,meta:Object.fromEntries(Object.entries(meta(q.meta)).filter(([k])=>k!=="eventId")),public:publicData(q.public)}}
- return {empty,validateBook,seller,meta,publicData,groupKey,draft,edit,issue,transition,reminder,linkBooking,bookingDraft,publicQuote,transitions};
+ return {empty,validateBook,seller,meta,publicData,groupKey,draft,edit,issue,transition,reminder,linkBooking,bookingDraft,publicQuote,recipientKey,transitions};
 })();

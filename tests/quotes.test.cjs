@@ -32,4 +32,6 @@ test('Association stable et non remplaçable',()=>{const b=Q.linkBooking(accepte
 test('Totaux invalides refusés',()=>{const b=issued();b.quotes[0].public.htCents=1;assert.throws(()=>Q.validateBook(b),/incohérents/)});
 test('Sauvegarde JSON conserve les devis',()=>assert.equal(JSON.stringify(Q.validateBook(JSON.parse(JSON.stringify(accepted())))),JSON.stringify(accepted())));
 test('Numéro dupliqué refusé',()=>{let b=issued();b=Q.issue(Q.draft(b,sim,m,'q2',day),'q2',day);b.quotes[1].number=b.quotes[0].number;assert.throws(()=>Q.validateBook(b),/dupliqué/)});
+test('Logo privé validé et conservé dans instantané',()=>{let b=draft();b.seller.logoData='data:image/png;base64,AAAA';b=Q.issue(b,'q1',day);assert.equal(Q.publicQuote(b.quotes[0]).seller.logoData,'data:image/png;base64,AAAA');b.seller.logoData='';assert.equal(b.quotes[0].seller.logoData,'data:image/png;base64,AAAA');assert.throws(()=>Q.seller({...seller,logoData:'data:image/svg+xml;base64,AAAA'}),/Logo invalide/)});
+test('Destinataires distincts identifiables pour comparaison',()=>{assert.equal(Q.recipientKey(m),Q.recipientKey({...m,client:'  CLIENT TEST '}));assert.ok(Q.recipientKey(m)!==Q.recipientKey({...m,client:'Autre client'}))});
 console.log(n+' scénarios devis réussis.');
