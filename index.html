@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./styles.css?v=1.4.2">
-<link rel="stylesheet" href="./business-studio.css?v=2.0-dev2">
+<link rel="stylesheet" href="./business-studio.css?v=2.0-dev3">
 </head>
 <body>
   <div id="app">
@@ -363,7 +363,8 @@
         </div>
       </section>
 
-      <section id="view-business" class="view"><div id="businessStudioRoot"></div></section>
+      <section id="view-business" class="view"><button type="button" class="secondary-btn full" data-nav="quotes">Devis & propositions commerciales</button><div id="businessStudioRoot"></div></section>
+      <section id="view-quotes" class="view"><button type="button" class="secondary-btn full" data-nav="business">Retour au Business Studio</button><div id="quoteStudioRoot"></div></section>
       <section id="view-more" class="view">
         <h2>Plus</h2>
         <div class="settings-card">
@@ -390,6 +391,7 @@
         </div>
         <div class="settings-card finance-entry-card">
           <h3>Finances & encaissements</h3>
+          <button type="button" class="secondary-btn full" data-nav="quotes">Devis & propositions commerciales</button>
           <p>Suivi des paiements, provisions sociales et fiscales, vue mensuelle et période du 1er mai au 30 avril.</p>
           <button class="primary-btn" id="openFinanceBtn" data-nav="finance">Ouvrir le tableau financier</button>
         </div>
@@ -405,7 +407,7 @@
         </div>
         <div class="settings-card">
           <h3>Version</h3>
-          <p><strong>DJ Planner V2.0-dev2</strong><br>Business Studio, lot 2 expérimental. Ne pas publier avant recette.</p>
+          <p><strong>DJ Planner V2.0-dev3</strong><br>Business Studio, lot 3 expérimental. Ne pas publier avant recette.</p>
           <p class="muted">DJ Planner reste la source principale. Google Calendar reçoit une copie opérationnelle sans données financières.</p>
         </div>
       </section>
@@ -468,10 +470,12 @@
   <div id="toast" class="toast"></div>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="./google-sync.js?v=1.4.2"></script>
-  <script src="./app.js?v=2.0-dev2"></script>
-  <script src="./business-engine.js?v=2.0-dev2"></script>
-  <script src="./asset-engine.js?v=2.0-dev2"></script>
-  <script src="./business-studio.js?v=2.0-dev2"></script>
-  <script src="./asset-studio.js?v=2.0-dev2"></script>
+  <script src="./app.js?v=2.0-dev3"></script>
+  <script src="./business-engine.js?v=2.0-dev3"></script>
+  <script src="./asset-engine.js?v=2.0-dev3"></script>
+  <script src="./quote-engine.js?v=2.0-dev3"></script>
+  <script src="./business-studio.js?v=2.0-dev3"></script>
+  <script src="./asset-studio.js?v=2.0-dev3"></script>
+  <script src="./quote-studio.js?v=2.0-dev3"></script>
 </body>
 </html>

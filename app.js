@@ -23,6 +23,34 @@ const qsa=(s,root=document)=>[...root.querySelectorAll(s)];
 
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains(STORE)){const s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('date','date',{unique:false});}};req.onsuccess=e=>{db=e.target.result;resolve(db)};req.onerror=()=>reject(req.error);});}
 function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+
+window.DJPCreateBookingFromQuote=function(payload,existingId=""){
+ return new Promise((resolve,reject)=>{
+  if(!db){reject(Error("Planning pas encore disponible."));return}
+  if(!payload||!payload.business_quote_id||!payload.business_quote_number||payload.statut!=="confirmee"){reject(Error("Données devis invalides."));return}
+  const tr=db.transaction(STORE, "readwrite"),store=tr.objectStore(STORE),req=store.getAll();let failure=null,resultId=null;
+  function abort(msg){failure=Error(msg);tr.abort()}
+  tr.oncomplete=()=>resolve(resultId);
+  tr.onabort=()=>reject(failure||tr.error||Error("Réservation non enregistrée"));
+  tr.onerror=()=>{};
+  req.onsuccess=()=>{
+   try{
+    const all=req.result||[],same=all.find(x=>x.id===payload.id||x.business_quote_id===payload.business_quote_id);
+    if(same){if(same.business_quote_id!==payload.business_quote_id||same.date!==payload.date||same.record_type==="unavailability"||Math.round((num(same.cachet)+num(same.frais_deplacement))*100)!==Math.round((payload.cachet+payload.frais_deplacement)*100)){abort("Une fiche liée existe mais ses données diffèrent : vérification manuelle nécessaire.");return}resultId=same.id;return}
+    if(existingId){
+     const x=all.find(a=>a.id===existingId);
+     if(!x||x.record_type==="unavailability"||x.statut!=="confirmee"||x.date!==payload.date||Math.round((num(x.cachet)+num(x.frais_deplacement))*100)!==Math.round((payload.cachet+payload.frais_deplacement)*100)||x.business_quote_id&&x.business_quote_id!==payload.business_quote_id){abort("Fiche existante non compatible. Aucun montant ni statut ne sera modifié automatiquement.");return}
+     if(all.some(a=>a.date===payload.date&&isUnavailable(a))){abort("Journée indisponible : vérifie le planning.");return}
+     resultId=x.id;return;
+    }
+    if(all.some(a=>a.date===payload.date&&(isUnavailable(a)||activeBooking(a)))){abort("Une indisponibilité ou prestation existe déjà ce jour. Associe la fiche adéquate, sans écrasement.");return}
+    const ev=normalizeEvent({...payload,duree:duration(payload.heure_debut,payload.heure_fin),updated_at:new Date().toISOString(),google_sync_status:""});
+    Object.assign(ev,calcFinance(ev));store.add(ev);resultId=ev.id;
+   }catch(e){abort(e.message)}
+  };
+ });
+};
+
 function getAllRaw(){return new Promise((resolve,reject)=>{const r=tx().getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
 function getRaw(id){return new Promise((resolve,reject)=>{const r=tx().get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function saveEvent(ev){return new Promise((resolve,reject)=>{const r=tx('readwrite').put(ev);r.onsuccess=()=>resolve(ev);r.onerror=()=>reject(r.error)})}
@@ -156,7 +184,7 @@ $('eventForm').addEventListener('submit',async e=>{e.preventDefault();const acom
 solde_recu:soldeRecu,date_solde_recu:$('date_solde_recu').value,
 mode_reglement:$('mode_reglement').value,
 date_reglement:$('date_solde_recu').value||$('date_acompte_recu').value||$('date_reglement').value,
-facture_envoyee:$('facture_envoyee').checked,jourj_material_done:[],jourj_preparation_done:[],updated_at:new Date().toISOString()};const previous=$('eventId').value?await getEvent(id):null;if(previous){ev.jourj_material_done=previous.jourj_material_done||[];ev.jourj_preparation_done=previous.jourj_preparation_done||[];}Object.assign(ev,calcFinance(ev));const prepared=window.DJGoogleSync?DJGoogleSync.prepareForLocalSave(ev,previous):ev;await saveEvent(prepared);const synced=await syncSavedRecordIfPossible(prepared);showToast(window.DJGoogleSync?.isConnected()&&synced.google_sync_status==='synced'?'Prestation enregistrée · Google synchronisé':'Prestation enregistrée');resetForm();await showDetail(id);});
+facture_envoyee:$('facture_envoyee').checked,jourj_material_done:[],jourj_preparation_done:[],updated_at:new Date().toISOString()};const previous=$('eventId').value?await getEvent(id):null;if(previous){ev.jourj_material_done=previous.jourj_material_done||[];ev.jourj_preparation_done=previous.jourj_preparation_done||[];if(previous.business_quote_id){ev.business_quote_id=previous.business_quote_id;ev.business_quote_number=previous.business_quote_number;}}Object.assign(ev,calcFinance(ev));const prepared=window.DJGoogleSync?DJGoogleSync.prepareForLocalSave(ev,previous):ev;await saveEvent(prepared);const synced=await syncSavedRecordIfPossible(prepared);showToast(window.DJGoogleSync?.isConnected()&&synced.google_sync_status==='synced'?'Prestation enregistrée · Google synchronisé':'Prestation enregistrée');resetForm();await showDetail(id);});
 $('deleteEvent').addEventListener('click',async()=>{const id=$('eventId').value;if(!id)return;if(confirm('Supprimer définitivement cette prestation ?')){const ev=await getEvent(id);await queueRemoteDeleteForLocalRemoval(ev);await removeEvent(id);resetForm();showToast(ev?.google_event_id?'Prestation supprimée · suppression Google programmée':'Prestation supprimée');nav('planning')}});
 
 function eventCard(ev){const d=dateFromISO(ev.date),day=new Intl.DateTimeFormat('fr-FR',{day:'2-digit'}).format(d),mon=new Intl.DateTimeFormat('fr-FR',{month:'short'}).format(d);return`<button class="event-card" data-open="${ev.id}"><div class="event-date"><strong>${day}</strong>${mon}</div><div><div class="event-title">${escapeHTML(ev.lieu)}</div><div class="event-meta">${escapeHTML(ev.heure_debut||'—')} → ${escapeHTML(ev.heure_fin||'—')} · ${escapeHTML((ev.ambiances||[]).slice(0,2).join(' · ')||'Sans ambiance')}</div></div><i class="status ${ev.statut}"></i></button>`}
@@ -462,7 +490,7 @@ $('googleSyncNowBtn').addEventListener('click',async()=>{
 
 
 function downloadBlob(content,type,name){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('backupBtn').addEventListener('click',async()=>{const events=await getAllRaw(),payload={app:'DJ Planner',version:'2.0-dev2',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events,business_studio:window.DJPBusinessBackup?.()};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
+$('backupBtn').addEventListener('click',async()=>{const events=await getAllRaw(),payload={app:'DJ Planner',version:'2.0-dev3',exported_at:new Date().toISOString(),settings:loadSettings(),finance_settings:loadFinanceSettings(),events,business_studio:window.DJPBusinessBackup?.()};downloadBlob(JSON.stringify(payload,null,2),'application/json',`DJPlanner_Backup_${isoToday()}.json`);showToast('Sauvegarde créée')});
 $('restoreInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.events))throw new Error('Format incorrect');if(!confirm(`Restaurer ${data.events.length} prestation(s) ? Les éléments ayant le même identifiant seront remplacés.`))return;for(const ev of data.events)await saveEvent(normalizeEvent(ev));if(data.settings?.djName)saveSettings(data.settings);if(data.finance_settings)saveFinanceSettings(data.finance_settings);showToast('Sauvegarde restaurée');renderMore()}catch(err){alert('Ce fichier ne semble pas être une sauvegarde DJ Planner valide.')}e.target.value=''});
 $('csvBtn').addEventListener('click',async()=>{const all=(await getAllEvents()).filter(isBooking),cols=['date','lieu','adresse','contact','telephone','heure_arrivee','heure_debut','heure_fin','duree','public','nombre_personnes','ambiances','styles','preconisations','styles_a_eviter','materiel_pack','mobilier_pack','materiel_sur_place','materiel_a_apporter','preparation','statut','cachet','frais_deplacement','total','acompte_demande','acompte_recu','date_acompte_recu','solde_recu','date_solde_recu','reste','paiement','mode_reglement','date_reglement','facture_envoyee','notes'],esc=v=>`"${String(Array.isArray(v)?v.join(' | '):(v??'')).replace(/"/g,'""')}"`,csv='\ufeff'+[cols.join(';'),...all.map(ev=>cols.map(c=>esc(ev[c])).join(';'))].join('\n');downloadBlob(csv,'text/csv;charset=utf-8',`DJPlanner_Export_${isoToday()}.csv`)});
 
@@ -473,7 +501,7 @@ function downloadICS(ev){const startTime=ev.heure_arrivee||ev.heure_debut||'00:0
 
 if('serviceWorker'in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=2.0-dev2',{updateViaCache:'none'})
+    navigator.serviceWorker.register('./sw.js?v=2.0-dev3',{updateViaCache:'none'})
       .then(reg=>reg.update().catch(()=>{}))
       .catch(()=>{});
   });

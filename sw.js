@@ -1,14 +1,16 @@
-const CACHE='dj-planner-v2-dev2';
+const CACHE='dj-planner-v2-dev3';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=1.4.2',
-  './app.js?v=2.0-dev2',
-  './business-engine.js?v=2.0-dev2',
-  './asset-engine.js?v=2.0-dev2',
-  './asset-studio.js?v=2.0-dev2',
-  './business-studio.js?v=2.0-dev2',
-  './business-studio.css?v=2.0-dev2',
+  './app.js?v=2.0-dev3',
+  './business-engine.js?v=2.0-dev3',
+  './asset-engine.js?v=2.0-dev3',
+  './asset-studio.js?v=2.0-dev3',
+  './quote-engine.js?v=2.0-dev3',
+  './quote-studio.js?v=2.0-dev3',
+  './business-studio.js?v=2.0-dev3',
+  './business-studio.css?v=2.0-dev3',
   './google-sync.js?v=1.4.2',
   './manifest.webmanifest?v=1.4.2',
   './icons/icon-192.png',
@@ -27,7 +29,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil(
     caches.keys()
-      .then(keys=>Promise.all(keys.filter(k=>k.startsWith('dj-planner-')&&k!==CACHE).map(k=>caches.delete(k))))
+      .then(keys=>Promise.all(keys.filter(k=>k.startsWith('dj-planner-v2-dev')&&k!==CACHE).map(k=>caches.delete(k))))
       .then(()=>self.clients.claim())
   );
 });
