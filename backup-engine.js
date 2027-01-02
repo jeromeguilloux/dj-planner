@@ -33,7 +33,7 @@ window.DJPBackupEngine=(function backupEngine(){
   if(raw.source_mode==="recette"&&!recipe)throw Error("Sauvegarde de recette interdite dans la production");
   if(raw.app==="DJ Planner"&&Array.isArray(raw.events)){
    if(raw.format_version!==undefined&&raw.format_version!==2)throw Error("Format de sauvegarde non pris en charge");
-   if(!/^(?:1\.[0-9]+(?:\.[0-9]+)?|2\.0-dev[1-5]|2\.0)$/.test(String(raw.version)))throw Error("Version de sauvegarde non prise en charge");
+   if(!/^(?:1\.[0-9]+(?:\.[0-9]+)?|2\.0-dev[1-6]|2\.0)$/.test(String(raw.version)))throw Error("Version de sauvegarde non prise en charge");
    return clone({events:eventRows(raw.events),settings:own(raw,"settings")?settings(raw.settings):null,finance_settings:own(raw,"finance_settings")?finance(raw.finance_settings):null,business_studio:own(raw,"business_studio")?business(raw.business_studio,validators):null,source_mode:raw.source_mode||"ancien"});
   }
   if(raw.version===1&&Array.isArray(raw.simulations))return clone({events:[],settings:null,finance_settings:null,business_studio:business(raw,validators),source_mode:raw.source_mode||"ancien"});

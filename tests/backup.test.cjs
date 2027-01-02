@@ -37,4 +37,5 @@ test('Sauvegarde Business seule compatible',()=>{const r=K.parse(book,V,true);as
 test('Simulation modifiée refusée',()=>{const bad=JSON.parse(JSON.stringify(full));bad.business_studio.simulations[0].result.client.ttcCents+=1;assert.throws(()=>K.parse(bad,V,true),/incohérent/)});
 test('Devis sans simulation refusé',()=>{const bad=JSON.parse(JSON.stringify(full));bad.business_studio.simulations=[];assert.throws(()=>K.parse(bad,V,true),/origine/)});
 test('Registre différent préservé',()=>assert.equal(K.plan(K.parse(full,V,true),{...empty,business_studio:{...book,config:null}}).blocked,true));
+test('E-mail conservé et sauvegarde dev6 compatible',()=>{const r=K.parse({...raw,version:'2.0-dev6',format_version:2,events:[{...event,email:'client+test@example.invalid'},block]},V,true);assert.equal(r.events[0].email,'client+test@example.invalid');assert.equal(r.events[1].email,undefined)});
 console.log(n+' scénarios de sauvegarde réussis.');

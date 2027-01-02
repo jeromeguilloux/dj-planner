@@ -13,7 +13,7 @@
  function readRaw(k){const raw=localStorage.getItem(k);if(raw===null)return null;const v=JSON.parse(raw);if(v===null)throw Error("Section locale vide ou invalide : "+k);return v}
  async function current(){return {events:await getAllRaw(),...Object.fromEntries(Object.entries(keys).map(([k,v])=>[k,readRaw(v)]))}}
  async function exportAll(suffix=""){
-  const c=await current(),payload={app:"DJ Planner",version:"2.0-dev5",format_version:2,source_mode:mode(),exported_at:time(),...c};
+  const c=await current(),payload={app:"DJ Planner",version:"2.0-dev6",format_version:2,source_mode:mode(),exported_at:time(),...c};
   // Google credentials and deletion queue are not replayed by restoration.
   const queue=localStorage.getItem("djPlannerGoogleDeleteQueueV14");if(queue!==null)payload.google_pending_deletions_archive=JSON.parse(queue);
   K.parse(payload,V(),window.DJP_RECIPE);
